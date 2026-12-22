@@ -26,6 +26,14 @@ const SHOP={
 };
 let save={cash:0,unlocked:1,best:0,quality:true,sound:true,vibe:true,owned:['Sunny','Cardboard','Teal'],drone:'Sunny',pack:'Cardboard',rope:'Teal'};
 try{ save.best=+localStorage.getItem('courierBest')||0; Object.assign(save,JSON.parse(localStorage.getItem('courier2'))); }catch(e){}
+// Repair damaged or hand-edited save data
+for(const k of ['cash','best']) if(!Number.isFinite(save[k])||save[k]<0) save[k]=0;
+save.unlocked=Math.min(LEVELS,Math.max(1,Math.floor(save.unlocked)||1));
+if(!Array.isArray(save.owned)) save.owned=[];
+for(const k in SHOP){
+  if(!save.owned.includes(SHOP[k][0][0])) save.owned.push(SHOP[k][0][0]);
+  if(!SHOP[k].some(i=>i[0]===save[k]&&save.owned.includes(i[0]))) save[k]=SHOP[k][0][0];
+}
 const store=()=>{try{localStorage.setItem('courier2',JSON.stringify(save));}catch(e){}};
 const color=k=>SHOP[k].find(i=>i[0]===save[k])[1];
 
@@ -81,11 +89,11 @@ function spawn(){
   const hard=level||Math.min(10,1+nextX/3000);
   while(nextX<camX+W+500 && nextX<goal+400){
     anchors.push({x:nextX,y:90+Math.random()*120});
-    if(nextX>500 && nextX<goal-200 && Math.random()<.3+hard*.06){
+    if(nextX>500 && nextX<goal-200 && Math.random()<(level===1?.18:.3+hard*.06)){
       const y=420+Math.random()*150;
       signs.push({x:nextX+100,y,base:y,w:36,h:90,move:hard>=4&&Math.random()<.4,near:false,hit:false});
     }
-    nextX+=200+hard*6+Math.random()*60;
+    nextX+=level===1?180+Math.random()*30:200+hard*6+Math.random()*60;
   }
   anchors=anchors.filter(a=>a.x>camX-300); signs=signs.filter(s=>s.x>camX-300);
 }
@@ -170,10 +178,15 @@ function end(won){
   setTimeout(()=>menu(won?'Delivered! '+'★'.repeat(hearts):'Package destroyed',[
     ...(won&&level<LEVELS?[['Next level',()=>start(level+1)]]:[]),
     ['Play again',()=>start(level)],['Main menu',home,1]
-  ],`Earned $${earned}. Bank $${save.cash}.`+(level?'':` Best run $${save.best}.`)),won?0:900);
+  ],`Earned $${earned}. Bank $${save.cash}.`+(level?'':` Best run $${save.best}.`)+' '+nextUnlock()),won?0:900);
 }
 
 /* ---------- menus ---------- */
+function nextUnlock(){
+  const item=Object.values(SHOP).flat().filter(i=>!save.owned.includes(i[0])).sort((a,b)=>a[2]-b[2])[0];
+  if(!item) return 'Everything is unlocked!';
+  return save.cash>=item[2]?`You can afford ${item[0]} in Customize!`:`$${item[2]-save.cash} more to unlock ${item[0]}.`;
+}
 function hide(){$('ui').style.display='none';$('pause').hidden=false;}
 function menu(title,items,note=''){
   $('ui').style.display='flex';$('pause').hidden=true;
@@ -210,6 +223,7 @@ function settings(back){
     ['Reset shop and cash',()=>menu('Reset shop?',[
       ['Yes, lock items and zero cash',()=>{Object.assign(save,{cash:0,owned:['Sunny','Cardboard','Teal'],drone:'Sunny',pack:'Cardboard',rope:'Teal'});store();settings(back);}],
       ['Cancel',()=>settings(back),1]],'Level unlocks and best run stay.'),1],
+    ['Debug view: '+(save.debug?'on':'off'),flip('debug'),1],
     ['Back',back,1]]);
 }
 function pauseMenu(){
@@ -254,6 +268,12 @@ function draw(a){
   if(!bits.length){box(p.x-13,p.y-13,26,26,color('pack'));box(p.x-3,p.y-13,6,26,'#fff1c9');}
   g.globalAlpha=1;
   for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vy+=.3;box(b.x,b.y,7,7,b.c);}
+  if(save.debug){                              // hitboxes and hook points
+    g.strokeStyle='#0f0';g.lineWidth=1;
+    g.strokeRect(pack.x-13,pack.y-13,26,26);g.strokeRect(drone.x-30,drone.y-15,60,24);
+    for(const s of signs) g.strokeRect(s.x,s.y,s.w,s.h);
+    for(const n of anchors) g.strokeRect(n.x-2,n.y-2,4,4);
+  }
   for(const q of pops) text(q.msg,q.x,q.y-(1-q.t)*40,20,'#ffd23f');
   g.restore();
   g.setTransform(scale,0,0,scale,0,0);                    // text stays unzoomed
@@ -261,7 +281,11 @@ function draw(a){
   text('$'+Math.floor(tips),20,46,30,'#ffd23f','left');
   text('♥'.repeat(Math.max(0,hearts)),W-20,46,28,'#ff4f8b','right');
   text(level?Math.min(100,Math.floor((drone.x-100)/(goal-100)*100))+'%':Math.floor((drone.x-100)/10)+' m',W/2,46,22,'#fff');
-  if(waiting&&state==='play') text('Tap and hold to swing',W/2,420,24,'#fff');
+  let tip=waiting?'Tap and hold to swing':'';
+  if(level===1&&!waiting&&state==='play')     // teach by doing
+    tip=drone.x<600?(hook?'Now let go to fly':'Hold to grab a hook'):drone.x<1100?'Stay off the pink ground':'';
+  if(tip&&state==='play') text(tip,W/2,420,22,'#fff');
+  if(save.debug) text(`${state} | speed ${Math.hypot(drone.x-drone.px,drone.y-drone.py).toFixed(1)} | x ${drone.x|0} y ${drone.y|0}`,W/2,80,14,'#0f0');
 }
 let last=performance.now(),acc=0;
 function loop(now){
