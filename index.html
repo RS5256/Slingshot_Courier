@@ -80,7 +80,7 @@ let bits=[], shake=0, slow=0, zoom=1;
 function reset(){
   bits=[];shake=0;slow=0;zoom=1;
   drone=body(100,300,94); pack=body(100,355,94);
-  anchors=[];signs=[];pops=[];trail=[];hook=null;nextX=220;camX=oldCam=drone.x-W*.3;
+  anchors=[];signs=[];pops=[];trail=[];hook=null;holding=false;look=0;nextX=220;camX=oldCam=drone.x-W*.3;
   hearts=3;tips=0;hurtT=0;combo=0;waiting=true;
   goal=level?1600+level*900:Infinity;      // level 0 = infinite mode
   spawn();
@@ -100,17 +100,34 @@ function spawn(){
 function start(l){level=l;reset();state='play';hide();}
 
 /* ---------- input ---------- */
+let holding=false, look=0;
+function pick(){                       // the hook you would grab right now
+  let found=null,low=1e9;
+  for(const a of anchors){
+    const d=Math.hypot(a.x-drone.x-110,a.y-drone.y);
+    if(d<low&&Math.hypot(a.x-drone.x,a.y-drone.y)<430){low=d;found=a;}
+  }
+  return found;
+}
+function grab(){
+  const a=pick(); if(!a) return;
+  hook={a,len:Math.hypot(a.x-drone.x,a.y-drone.y),t:0};beep(420,.08);
+}
 function press(){
   if(state!=='play') return;
-  waiting=false;
-  let low=1e9;
-  for(const a of anchors){
-    const d=Math.hypot(a.x-drone.x-110,a.y-drone.y), len=Math.hypot(a.x-drone.x,a.y-drone.y);
-    if(d<low&&len<430){low=d;hook={a,len};}
-  }
-  if(hook) beep(420,.08);
+  waiting=false;holding=true;grab();
 }
-const release=()=>hook=null;
+function release(){
+  // Release boost: let go while swinging forward and upward
+  if(state==='play'&&hook&&hook.t>.25){
+    const vx=drone.x-drone.px,vy=drone.y-drone.py;
+    if(vx>3&&vy<-1.5){
+      drone.px=drone.x-vx*1.15;drone.py=drone.y-vy*1.15;
+      pops.push({x:drone.x,y:drone.y-30,t:.7,msg:'Boost!'});beep(760,.12);
+    }
+  }
+  holding=false;hook=null;
+}
 cv.addEventListener('pointerdown',e=>{e.preventDefault();press();});
 addEventListener('pointerup',release); addEventListener('pointercancel',release);
 addEventListener('keydown',e=>{
@@ -127,12 +144,14 @@ function step(){
   if(state!=='play'||waiting) return;
   const dt=1/60; clock+=dt; hurtT=Math.max(0,hurtT-dt);
   move(drone,.999); move(pack,.99);
+  if(holding&&!hook) grab();
   if(hook){
+    hook.t+=dt;
     // Slow: push WITH the swing (either way) so momentum can be rebuilt.
     // Fast: keep the usual small push forward.
     const sx=drone.x-drone.px;
     drone.x+=Math.hypot(sx,drone.y-drone.py)<8?(sx<-.2?-.13:.13):.09;
-    hook.len=Math.max(90,hook.len-.7);
+    hook.len=Math.max(90,hook.len-.35);
     const dx=drone.x-hook.a.x,dy=drone.y-hook.a.y,d=Math.hypot(dx,dy);
     if(d>hook.len){drone.x=hook.a.x+dx/d*hook.len;drone.y=hook.a.y+dy/d*hook.len;}
   }
@@ -164,7 +183,8 @@ function step(){
   }
   pops.forEach(p=>p.t-=dt); pops=pops.filter(p=>p.t>0);
   if(save.quality){trail.push([drone.x,drone.y]); if(trail.length>14) trail.shift();}
-  camX+=(drone.x-W*.3-camX)*.12;
+  look+=(Math.max(0,Math.min(14,drone.x-drone.px))-look)*.03;
+  camX+=(drone.x-W*(.3-look*.008)-camX)*.12;      // faster = see further ahead
   spawn();
   if(drone.x>=goal) end(true);
 }
@@ -231,7 +251,7 @@ function settings(back){
     ['Back',back,1]]);
 }
 function pauseMenu(){
-  state='pause';hook=null;
+  state='pause';hook=null;holding=false;
   menu('Paused',[['Resume',resume],['Restart',()=>{bank();start(level);}],['Settings',()=>settings(pauseMenu),1],['Exit to menu',()=>{bank();home();},1]]);
 }
 function resume(){state='play';waiting=true;hide();}
@@ -263,6 +283,8 @@ function draw(a){
     box(s.x+16,s.y+s.h,4,Math.max(0,H-30-s.y-s.h),'#120c3a');
     box(s.x,s.y,s.w,s.h,c);box(s.x+4,s.y+4,s.w-8,s.h-8,'#2a1250');text('!',s.x+18,s.y+56,32,c);
   }
+  const next=state==='play'&&!hook&&pick();        // ring shows your next hook
+  if(next){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(next.x,next.y,20,0,7);g.stroke();}
   trail.forEach(([x,y],i)=>{g.globalAlpha=i/40;dot(x,y,5,rope);});g.globalAlpha=1;
   if(hook) line(hook.a.x,hook.a.y,d.x,d.y,rope,3);
   if(!bits.length) line(d.x,d.y,p.x,p.y,'#fff',2);
