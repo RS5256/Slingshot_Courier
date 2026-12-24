@@ -128,7 +128,11 @@ function step(){
   const dt=1/60; clock+=dt; hurtT=Math.max(0,hurtT-dt);
   move(drone,.999); move(pack,.99);
   if(hook){
-    drone.x+=.09; hook.len=Math.max(90,hook.len-.7);
+    // Slow: push WITH the swing (either way) so momentum can be rebuilt.
+    // Fast: keep the usual small push forward.
+    const sx=drone.x-drone.px;
+    drone.x+=Math.hypot(sx,drone.y-drone.py)<8?(sx<-.2?-.13:.13):.09;
+    hook.len=Math.max(90,hook.len-.7);
     const dx=drone.x-hook.a.x,dy=drone.y-hook.a.y,d=Math.hypot(dx,dy);
     if(d>hook.len){drone.x=hook.a.x+dx/d*hook.len;drone.y=hook.a.y+dy/d*hook.len;}
   }
@@ -278,7 +282,7 @@ function draw(a){
   g.restore();
   g.setTransform(scale,0,0,scale,0,0);                    // text stays unzoomed
   if(state==='menu') return;
-  text('$'+Math.floor(tips),20,46,30,'#ffd23f','left');
+  if(state!=='over') text('$'+Math.floor(tips),20,46,30,'#ffd23f','left');
   text('♥'.repeat(Math.max(0,hearts)),W-20,46,28,'#ff4f8b','right');
   text(level?Math.min(100,Math.floor((drone.x-100)/(goal-100)*100))+'%':Math.floor((drone.x-100)/10)+' m',W/2,46,22,'#fff');
   let tip=waiting?'Tap and hold to swing':'';
