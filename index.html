@@ -491,7 +491,7 @@ function draw(a){
   for(const n of anchors){dot(n.x,n.y,12,rope);dot(n.x,n.y,5,'#120c3a');}
   for(const s of signs){
     if(s.broken) continue;
-    const c=s.hit?'#8a7da8':s.move?'#ffb020':'#ff4f8b';
+    const c=s.hit?'#8a7da8':(s.move||s.swing)?'#ffb020':'#ff4f8b';
     if(s.swing) line(s.baseX+18,0,s.x+18,s.y,'#ddd',2);
     else box(s.x+16,s.y+s.h,4,Math.max(0,H-30-s.y-s.h),'#120c3a');
     pill(s.x,s.y,s.w,s.h,SIGN_R,c);pill(s.x+4,s.y+4,s.w-8,s.h-8,SIGN_R-4,'#2a1250');text('!',s.x+18,s.y+56,32,c);
