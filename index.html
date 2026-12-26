@@ -63,9 +63,16 @@ div.note{justify-content:flex-start}
 .paused .wrap{margin:auto;background:var(--bg);clip-path:var(--notch);padding:6px 18px 12px;width:min(300px,82vw)}
 .paused .card{margin:6px 0;padding:8px 14px}
 #pause{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:50px;height:48px;min-height:0;margin:0;padding:0;background:var(--panel)}
+/* order card (level start) and training prompts: taps pass straight through to the game */
+#order{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));width:min(330px,88vw);box-sizing:border-box;padding:12px 18px 14px;background:var(--paper);color:var(--dark);clip-path:var(--label);font-size:22px;line-height:1.15;pointer-events:none}
+#order small{color:var(--stamp);opacity:1;text-transform:uppercase}#order b{display:block;font-size:28px}
+#skip{position:fixed;right:12px;top:calc(66px + env(safe-area-inset-top,0px));width:64px;min-height:44px;margin:0;padding:0;font-size:20px;background:var(--panel)}
+.quote b{display:block;font-size:26px}
 </style></head><body>
 <canvas id="c"></canvas>
 <button id="pause" class="alt" aria-label="Pause"><svg width="18" height="20" viewBox="0 0 18 20"><rect width="6" height="20"/><rect x="12" width="6" height="20"/></svg></button>
+<button id="skip" hidden>Skip</button>
+<div id="order" hidden></div>
 <div id="ui"><div id="box"></div><nav id="nav"></nav></div>
 <script>
 const $=id=>document.getElementById(id), cv=$('c'), main=cv.getContext('2d',{alpha:false});
@@ -155,6 +162,7 @@ save.missions=[];
 for(const m of saved) if(m&&Object.hasOwn(GOALS,m.type)&&m.need>0&&m.have>=0&&m.pay>0&&save.missions.length<3&&!save.missions.some(o=>o.type===m.type)) save.missions.push(m);
 while(save.missions.length<3) save.missions.push(newMission());
 function progress(type,n=1){
+  if(training) return;                                    // practice doesn't count
   save.missions.forEach((m,i)=>{
     if(m.type!==type) return;
     m.have+=n;
@@ -253,6 +261,62 @@ const cargoFor=l=>l<3?'box':l<=8?SPECIALS[(l-3)%3]:['box',...SPECIALS][l%4];
 let heal=null, healAt=0, coins=[], gusts=[], nextGust=1500, kind='box', cond=100, tugIn=3;
 const payout=()=>kind==='fragile'?.5+cond/100:CARGO[kind].bonus;
 
+/* ---------- customers ---------- */
+// one per level: [name, what they ask for, what they say when it arrives]
+// The order has to match that level's cargo (see cargoFor)
+const CUSTOMERS=[
+  ["Mrs. Alvarez","My grandson turns six today, and his birthday cake is across town!","The cake! It's only slightly sideways!"],
+  ["Theo","Soup from Mom. I have a cold. Please hurry.","My soup! It's still warm!"],
+  ["Nadia","Grandma's teapot. It has survived 80 years, so no pressure.","Grandma's teapot! You're a star!"],
+  ["Big Lou","The league finals start in ten minutes and my ball is at home!","There's my lucky ball!"],
+  ["Farmer Joy","Henrietta got on the wrong bus. Please bring her home.","Henrietta! You were so brave!"],
+  ["Mr. Okafor","One crystal lamp for the dance hall. We open tonight!","It sparkles! Let's dance!"],
+  ["Coach Kim","Our bowling ball rolled down a hill. This is the spare.","Game on, everybody!"],
+  ["Chef Bo","I need a chicken. As a taste tester! I promise!","Welcome to the kitchen, boss!"],
+  ["Dr. Quill","A fossil egg for the museum. It's older than the city.","A million years old and right on time!"],
+  ["Granny Pearl","Bingo got cancelled. Tonight, we bowl.","Look out, ladies. Pearl's back!"],
+  ["Milo","My show-and-tell is a chicken, and class starts soon!","Best show-and-tell ever!"],
+  ["Rosa","Wedding rings. Yes, for today. Yes, I'm panicking.","The rings! I can get married!"],
+  ["Professor Finch","A lens for my telescope. The comet passes tonight!","I can see the comet!"],
+  ["Duke","I'm building a giant desk toy. One ball to go.","Clack, clack, clack. Perfect!"],
+  ["Mayor Dot","The parade needs its grand marshal. She has feathers.","Start the parade!"],
+  ["Sam","My best friend mailed me something. It's been ten years!","She kept our old photo!"],
+  ["Ines","A snow globe from back home. Please keep it upright-ish.","It's snowing in there!"],
+  ["Captain Brick","My wrecking ball broke. A bowling ball will do.","Stand back, folks!"],
+  ["Violet","My hen is the star of tonight's play. Curtain's at eight!","Places, everyone! She's here!"],
+  ["Old Gus","New batteries for my lighthouse. The ships are waiting!","Let there be light!"],
+  ["Lena","One violin. I'm on stage in twenty minutes.","This song's for you!"],
+  ["Zoltan","I juggle bowling balls, and I'm one short.","And now, the grand finale!"],
+  ["Penny","She lays golden eggs. Don't tell anyone.","Shh! You saw nothing!"],
+  ["Postmaster June","The last parcel of the year. Nobody else could get it here.","Best courier this city ever had!"]
+];
+const TRAINER=["Pat","Bring me my lunch and you've got the job.","My sandwich! You're hired!"];
+const ROOF_Y=500;                              // height of the customer's rooftop
+const customer=()=>training?TRAINER:level?CUSTOMERS[level-1]:null;
+const custX=()=>goal+150;                      // where the customer stands
+const thanks=()=>kind==='fragile'&&cond<50?"Is it... supposed to rattle?":customer()[2];
+let handoff=null;                              // the short scene after you arrive
+
+/* ---------- training level ---------- */
+// One skill at a time. There are no signs, and a safety net replaces the deadly street.
+let training=false, lesson=0, chain=0;
+const LESSONS=['Hold anywhere to grab the ringed hook. Keep holding!',
+  'Let go when the arrow appears, on the way up.',
+  'Now chain it! Grab two more hooks without landing.',
+  'Deliver the package to Pat!'];
+function nextLesson(){
+  lesson++;chain=0;beep(990,.2);
+  pops.push({x:drone.x,y:drone.y-60,t:1.2,msg:'Nice!'});
+  if(lesson===3) goal=snap(nextX+150);         // the rooftop appears just past what is already built
+}
+function bounce(){                             // safety net: back into the air, moving forward
+  for(const p of [drone,pack]){p.y=Math.min(p.y,H-60);p.px=p.x-4;p.py=p.y+13;}
+  hook=null;holding=false;chain=0;beep(260,.15);
+  pops.push({x:drone.x,y:drone.y-60,t:1.2,msg:'Safety net!'});
+}
+const needsTraining=()=>!save.trained&&save.unlocked===1&&!save.stars[1];
+function leaveTraining(){save.trained=true;store();start(save.unlocked);}
+
 /* ---------- run setup ---------- */
 let state='menu', level=0, drone, pack, anchors, signs, pops, trail, hook, camX, oldCam, hearts, tips, hurtT, nextX, combo, waiting, goal, clock=0;
 function body(x,y,px){return {x,y,px,py:y,ox:x,oy:y};}
@@ -268,6 +332,8 @@ function reset(){
   cond=100;tugIn=3;coins=[];heal=null;healAt=0;gusts=[];nextGust=1500;theme=level?Math.floor((level-1)/2)%4:0;shield=save.up.shield>0;
   worldRnd=daily?seeded(runKey+'city'):Math.random;gustRnd=daily?seeded(runKey+'wind'):Math.random;
   if(daily) clock=0;
+  handoff=null;lesson=0;chain=0;
+  if(training){goal=Infinity;shield=false;}               // the rooftop is placed by the last lesson
   tally={coins:0,close:0,calls:0,smash:0};
   spawn();
 }
@@ -282,11 +348,11 @@ function spawn(){
   while(nextX<camX+W+500 && nextX<goal+400){
     const hard=hardAt(nextX);                    // by position, so the daily city always matches
     anchors.push({x:nextX,y:90+worldRnd()*120});
-    if(nextX>500 && nextX<goal-200 && worldRnd()<(level===1?.18:.3+hard*.06)){
+    if(!training && nextX>500 && nextX<goal-200 && worldRnd()<(level===1?.18:.3+hard*.06)){
       const y=420+worldRnd()*150;
       signs.push({x:nextX+100,y,base:y,w:36,h:90,move:hard>=4&&worldRnd()<.4,swing:hard>=5&&worldRnd()<.35,baseX:nextX+100,near:false,hit:false});
     }
-    if(nextX>400&&nextX<goal-200&&worldRnd()<.45){      // coin arc, kept above the signs
+    if(!training&&nextX>400&&nextX<goal-200&&worldRnd()<.45){      // coin arc, kept above the signs
       const y=260+worldRnd()*80;
       for(let i=0;i<5;i++) coins.push({x:nextX+30+i*30,y:y+Math.sin(i*Math.PI/4)*45});
     }
@@ -294,8 +360,9 @@ function spawn(){
   }
   anchors=anchors.filter(a=>a.x>camX-300); signs=signs.filter(s=>s.x>camX-300);
 }
-function start(l,isDaily=false){level=l;daily=isDaily;if(daily){runKey=dayKey();today(runKey);}state='play';reset();hide();}
-const restart=()=>start(level,daily&&runKey===dayKey());
+function start(l,isDaily=false,isTraining=false){level=l;daily=isDaily;training=isTraining;if(daily){runKey=dayKey();today(runKey);}state='play';reset();hide();}
+const restart=()=>start(level,daily&&runKey===dayKey(),training);
+const train=()=>start(1,false,true);
 
 /* ---------- input ---------- */
 let holding=false, look=0, furthest=100, fast=false;
@@ -310,6 +377,7 @@ function pick(){                       // the hook you would grab right now
 function grab(){
   const a=pick(); if(!a) return;
   hook={a,len:Math.hypot(a.x-drone.x,a.y-drone.y),t:0};beep(420,.08);progress('hooks');
+  if(training&&lesson===2&&++chain>=2) nextLesson();
 }
 function press(){
   if(state!=='play') return;
@@ -322,6 +390,7 @@ function release(){
     if(vx>3&&vy<-1.5){
       drone.px=drone.x-vx*1.15;drone.py=drone.y-vy*1.15;
       pops.push({x:drone.x,y:drone.y-30,t:.7,msg:'Boost!'});beep(760,.12);save.boosts=(save.boosts||0)+1;progress('boost');
+      if(training&&lesson===1) nextLesson();
     }
   }
   holding=false;hook=null;
@@ -339,6 +408,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 function move(p,drag,grav=.35){const vx=(p.x-p.px)*drag,vy=(p.y-p.py)*drag;p.px=p.x;p.py=p.y;p.x+=vx;p.y+=vy+grav;}
 function step(){
   for(const p of [drone,pack]){p.ox=p.x;p.oy=p.y;} oldCam=camX;
+  if(handoff) return stepHandoff();
   if(state!=='play'||waiting) return;
   const dt=1/60; clock+=dt; hurtT=Math.max(0,hurtT-dt);
   const heavy=kind==='ball';
@@ -360,6 +430,10 @@ function step(){
     if(d>hook.len){drone.x=hook.a.x+dx/d*hook.len;drone.y=hook.a.y+dy/d*hook.len;}
   }
   const vx=drone.x-drone.px,vy=drone.y-drone.py,v=Math.hypot(vx,vy);
+  if(training&&hook){
+    if(lesson===0&&hook.t>.5) nextLesson();
+    if(lesson===1&&hook.t>.25&&vx>3&&vy<-1.5) slow=.1;    // slow motion at the right moment to let go
+  }
   if(v>=13.5&&!fast){fast=true;progress('speed');}
   if(v<9) fast=false;
   if(v>14){drone.px=drone.x-vx/v*14;drone.py=drone.y-vy/v*14;}
@@ -385,7 +459,8 @@ function step(){
     tips+=3;tally.coins+=3;beep(1050,.06);return false;
   });
 
-  // The ground is instant death
+  // The ground is instant death (except in training)
+  if(training){tips=0;if(pack.y+PACK.hh>H-34||drone.y+DRONE.hh>H-34) bounce();}
   if(pack.y+CARGO[kind].shape.hh>H-30||drone.y+DRONE.hh>H-30){hearts=0;beep(90,.4);return end(false);}
 
   const spd=level?1+.2*Math.min(3,save.rebirth):1;           // rebirth: livelier signs
@@ -433,15 +508,36 @@ function step(){
   if(drone.x>=goal){progress('deliver');if(hearts===3) progress('perfect');end(true);}
 }
 
+// The package sails from the drone into the customer's hands. The run is already saved by now.
+function stepHandoff(){
+  const h=handoff, dt=1/60; h.t+=dt; clock+=dt; hurtT=0;
+  const ease=k=>k*k*(3-2*k), k=Math.min(1,h.t/.85), e=ease(k), hx=custX(), hy=ROOF_Y-86;
+  drone.x+=(hx-85-drone.x)*.07; drone.y+=(260-drone.y)*.07;
+  pack.x=h.x+(hx-h.x)*e; pack.y=h.y+(hy-h.y)*e-Math.sin(k*Math.PI)*70;
+  if(k===1){
+    pack.y=hy-customerHop();
+    if(!h.caught){
+      h.caught=true;beep(660,.12);setTimeout(()=>beep(880,.12),110);setTimeout(()=>beep(1175,.3),220);
+      for(let i=0;i<36;i++) h.confetti.push({x:hx,y:hy,vx:Math.random()*8-4,vy:-Math.random()*8-2,c:['#ffc44d','#ff5d5d','#3ff0d0','#fff6e3'][i%4]});
+    }
+  }
+  for(const c of h.confetti){c.x+=c.vx;c.y+=c.vy;c.vy+=.22;c.vx*=.98;}
+  camX+=(hx-W/2-camX)*.08;
+  pops.forEach(p=>p.t-=dt); pops=pops.filter(p=>p.t>0);
+  if(h.t>2.8){handoff=null;results(h.run);}
+}
+const customerHop=()=>handoff&&handoff.caught?Math.abs(Math.sin(handoff.t*9))*10:0;
+
 function bank(){const n=Math.floor(tips*payout()*rebirthPay());save.rec.cash=Math.max(save.rec.cash,n);if(n) progress('earn',n);save.cash+=n;if(!level)save.best=Math.max(save.best,n);tips=0;store();return n;}
 function end(won){
-  state='over';hook=null;
-  if(won){save.rec.deliveries++;award('first');
+  state='over';hook=null;slow=0;
+  if(training){save.trained=true;tips=0;store();}
+  else if(won){save.rec.deliveries++;award('first');
     if(hearts===3){save.rec.perfect++;award('perfect');}
     if(kind==='fragile'&&cond>=90) award('gentle');
     if(level===LEVELS) award('legend');
     save.stars[level]=Math.max(save.stars[level]||0,hearts);tips+=50*level+20*hearts;save.unlocked=Math.max(save.unlocked,Math.min(LEVELS,level+1));beep(880,.4);}
-  const fee=won?50*level+20*hearts:0, base=Math.floor(tips), withCargo=Math.floor(tips*payout());
+  const fee=won&&!training?50*level+20*hearts:0, base=Math.floor(tips), withCargo=Math.floor(tips*payout());
   const fly=base-fee-tally.coins-tally.close-tally.smash, metres=Math.max(0,Math.floor((drone.x-100)/10));
   const earned=bank();
   const run={won,fee,fly,metres,earned,cargo:withCargo-base,boost:earned-withCargo,hearts,tally:{...tally}};
@@ -450,14 +546,20 @@ function end(won){
     for(let i=0;i<30;i++) bits.push({x:pack.x,y:Math.min(pack.y,H-45),vx:Math.random()*10-5,vy:-Math.random()*9,c:i%3?cargoColor():'#fff1c9'});
   }
   $('pause').hidden=true;
-  setTimeout(()=>results(run),won?0:900);
+  $('skip').hidden=true;
+  if(won) handoff={t:0,x:pack.x,y:pack.y,caught:false,confetti:[],run};
+  else setTimeout(()=>results(run),900);
 }
 function results(run){
   const row=(a,b,c='gold')=>b?`<p><span>${a}</span><span class="${c}">${b<0?'-':''}$${Math.abs(b)}</span></p>`:'';
-  const m=save.missions[0], next=run.won&&level<LEVELS;
+  const m=save.missions[0], next=run.won&&level<LEVELS, who=customer();
+  if(training) return screen('results',()=>`<h1 class="cheer">YOU'RE HIRED!</h1><div class="panel mid quote"><b>${who[0]}</b>“${who[2]}”</div>`
+    +'<p>Watch out: real streets have no safety net, and signs cost a heart.</p>'
+    +btn(ico('play',4)+'PLAY LEVEL '+save.unlocked,()=>start(save.unlocked),'big')+btn('Train again',train)+btn('Home',home));
   screen('results',()=>`<h1 class="${run.won?'cheer':''}">${run.won?'DELIVERED!':'PACKAGE DESTROYED'}</h1>`
     +`<p>${level?'Level '+level:daily?'Daily run':'Infinite run'} · ${CARGO[kind].name}</p>`
     +`<div class="huge">${level?starRow(run.won?run.hearts:0,6):run.metres+' m'}</div>`
+    +(who?`<div class="panel mid quote"><b>${who[0]}</b>${run.won?'“'+thanks()+'”':'is still waiting on the roof...'}</div>`:'')
     +'<div class="panel">'+row('Delivery pay',run.fee)+row('Flying',run.fly)+row('Coins grabbed',run.tally.coins)
     +row('Close calls × '+run.tally.calls,run.tally.close)+row('Signs smashed',run.tally.smash)+row('Cargo bonus',run.cargo,run.cargo<0?'red':'gold')
     +row('Rebirth bonus',run.boost)+`<p class="total"><span>TOTAL</span><span class="green">$${run.earned}</span></p></div>`
@@ -496,12 +598,12 @@ function share(text){
 
 /* ---------- menus ---------- */
 let acts=[], shown='', tab='upgrades';
-function hide(){$('ui').style.display='none';$('pause').hidden=false;}
+function hide(){$('ui').style.display='none';$('pause').hidden=false;$('skip').hidden=!training;}
 function btn(html,fn,cls='',off=false){acts.push(fn);return `<button class="${cls}" data-i="${acts.length-1}" ${off?'disabled':''}>${html}</button>`;}
 // draw a screen; nav = which bottom tab to light up ('' hides the bar)
 function screen(id,build,nav=''){
   const top=$('box').scrollTop;acts=[];
-  $('ui').style.display='flex';$('pause').hidden=true;
+  $('ui').style.display='flex';$('pause').hidden=$('skip').hidden=true;
   $('ui').className=id==='home'?'home':id==='Paused'?'paused':'';
   $('box').innerHTML='<div class="wrap">'+build()+'</div>';
   $('box').scrollTop=id===shown?top:0;shown=id;
@@ -528,11 +630,11 @@ function menu(title,items,note=''){
   screen(title,()=>`<h1>${title}</h1><p>${note}</p>`+items.map(([l,fn,alt,off])=>btn(l,fn,alt?'alt':'',off)).join(''));
 }
 function home(){
-  state='menu';level=0;daily=false;reset();theme=0;
+  state='menu';level=0;daily=false;training=false;reset();theme=0;
   const m=save.missions[0];
   screen('home',()=>'<div class="logo">SLINGSHOT<span>COURIER</span></div><div class="low">'
     +wallet(btn(ico('gear'),()=>settings(home)))
-    +(canRebirth()?btn(ico('star')+'REBIRTH',rebirth,'big'):btn(ico('play',4)+`PLAY LEVEL ${save.unlocked}`,()=>start(save.unlocked),'big'))
+    +(canRebirth()?btn(ico('star')+'REBIRTH',rebirth,'big'):needsTraining()?btn(ico('play',4)+'START TRAINING',train,'big'):btn(ico('play',4)+`PLAY LEVEL ${save.unlocked}`,()=>start(save.unlocked),'big'))
     +'<div class="grid">'+btn('Infinite',()=>start(0))+btn('Daily run',dailyRun)+btn('Levels',levels)+btn('Workshop',()=>shop('upgrades'))+'</div>'
     +btn(`<span>${GOALS[m.type][0].replace('#',m.need)}</span><span>${Math.floor(m.have)}/${m.need}</span>`,missions,'note')+'</div>');
 }
@@ -543,7 +645,7 @@ function levels(w){
     return btn(`<b>${i}</b><div>${locked?'LOCKED':next?'PLAY':starRow(got,2)}</div><small>${CARGO[cargoFor(i)].name}</small>`,()=>start(i),'tile'+(next?' next':got?' done':''),locked);};
   screen('levels'+world,()=>header('DELIVERY ROUTES')+'<div class="tabs">'+['DOWNTOWN','UPTOWN','SKYLINE'].map((n,k)=>btn(n,()=>levels(k),k===world?'on':'')).join('')+'</div>'
     +'<div class="grid">'+Array.from({length:8},(_,n)=>tile(world*8+n+1)).join('')+'</div>'
-    +`<div class="card note">Next up: Level ${save.unlocked}, ${CARGO[cargoFor(save.unlocked)].name}</div>`);
+    +`<div class="card note">Next up: ${CARGO[cargoFor(save.unlocked)].name} for ${CUSTOMERS[save.unlocked-1][0]}</div>`+btn('Training',train));
 }
 let mtab='missions';
 function missions(to){
@@ -607,10 +709,10 @@ function eraseAll(){                          // keeps only your sound, vibratio
   }catch(e){menu('Could not erase',[['Back',home]],'Your browser blocked saving.');return;}
   location.reload();                          // start again from a clean save
 }
-function help(back){menu('How to play',[['Back',()=>settings(back)]],'Hold to hook, let go to fly. The white ring shows your next hook.<br><br>Let go while rising for a boost. Signs cost a heart, and the ground ends the run.');}
+function help(back){menu('How to play',[...(state==='menu'?[['Play training',train]]:[]),['Back',()=>settings(back)]],'Hold to hook, let go to fly. The white ring shows your next hook.<br><br>Let go while rising for a boost. Signs cost a heart, and the ground ends the run. Reach the rooftop to hand over the package.');}
 function pauseMenu(){
   state='pause';hook=null;holding=false;
-  screen('Paused',()=>`<h1>PAUSED</h1><p>${level?'Level '+level:daily?'Daily run':'Infinite run'} · $${Math.floor(tips)}</p>`
+  screen('Paused',()=>`<h1>PAUSED</h1><p>${training?'Training':level?'Level '+level:daily?'Daily run':'Infinite run'} · $${Math.floor(tips)}</p>`
     +btn(ico('play',4)+'RESUME',resume,'big')+btn('Restart',()=>{bank();restart();},'two')
     +btn('Settings',()=>settings(pauseMenu),'blue')+btn('Quit to home',()=>{bank();home();},'danger')
     +'<h3>Missions</h3>'+save.missions.map(m=>`<div class="card"><small>${GOALS[m.type][0].replace('#',m.need)}</small>
@@ -618,6 +720,16 @@ function pauseMenu(){
 }
 function resume(){state='play';waiting=true;hide();}
 $('pause').onclick=pauseMenu;
+$('skip').onclick=leaveTraining;
+// order card before take-off, lesson prompts during training
+let cardShown='';
+function orderCard(){
+  const who=customer();
+  const html=state!=='play'||!who?'':training?`<small>Training ${lesson+1} of ${LESSONS.length}</small>${LESSONS[lesson]}`
+    :waiting?`<small>Order ${level} · ${CARGO[kind].name}</small><b>${who[0]}</b>“${who[1]}”`:'';
+  if(html===cardShown) return;
+  cardShown=html;$('order').innerHTML=html;$('order').hidden=!html;
+}
 function nextUnlock(){
   const item=Object.values(SHOP).flat().filter(i=>!i[3]&&i[2]>0&&!save.owned.includes(i[0])).sort((a,b)=>a[2]-b[2])[0];
   if(!item) return 'All shop items unlocked!';
@@ -665,9 +777,42 @@ function panel(x,y,w,h){pill(x,y,w,h,6,'#23222e');pill(x+3,y+3,w-6,h-6,4,'#66718
 function sprite(name,x,y,px,c){ICONS[name].forEach((row,j)=>{for(let i=0;i<row.length;i++) if(row[i]==='#') box(x+i*px,y+j*px,px,px,c);});}
 function heart(x,y,c){pill(x,y,10,10,4,c);pill(x+8,y,10,10,4,c);for(let j=0;j<10;j+=2) box(x+j,y+7+j,18-j*2,2,c);}
 const cargoColor=()=>kind==='ball'?'#4b5bd6':kind==='chicken'?'#fff':color('pack');
+const LOOKS=[['#f1c08f','#e8e4ea','#b73a2b'],['#8d5a3b','#2a1a12','#3fbf8f'],['#f6d3b0','#c0562b','#5ab8ff'],['#c98b5e','#3b2417','#ff8fd0'],['#5f3b28','#1d1420','#ffc44d']]; // skin, hair, shirt
+function drawCustomer(){
+  const x=goal+40, w=320, cx=custX(), i=training?3:level-1, [skin,hair]=LOOKS[i%5], shirt=LOOKS[(i*2+1)%5][2];
+  box(x,ROOF_Y,w,H-30-ROOF_Y,'#9a4f3f');                  // the building
+  for(let y=ROOF_Y+22;y<H-30;y+=12) box(x,y,w,2,'#7c3c34');
+  for(let a=24;a<w-30;a+=56){box(x+a-3,ROOF_Y+47,30,42,'#c9a585');box(x+a,ROOF_Y+50,24,36,'#ffd27a');box(x+a+11,ROOF_Y+50,2,36,'#c9a585');}
+  box(x-6,ROOF_Y,w+12,14,'#c9a585');box(x-6,ROOF_Y+14,w+12,4,'#0005');
+  box(x+215,ROOF_Y-80,64,80,'#7a3a34');box(x+209,ROOF_Y-86,76,8,'#c9a585');box(x+229,ROOF_Y-58,36,58,'#3f6f8a');box(x+256,ROOF_Y-32,4,6,'#ffc44d'); // stair door
+  box(x+18,ROOF_Y-16,22,16,'#b86a3c');dot(x+29,ROOF_Y-26,14,'#3f9a5f');                    // plant
+  pill(cx-34,ROOF_Y-4,68,6,2,'#ffc44d');                   // delivery mat
+  const y=ROOF_Y-4-customerHop(), t=performance.now()/1000, up=!!handoff;
+  box(cx-9,y-18,7,18,'#3a3440');box(cx+3,y-18,7,18,'#3a3440');
+  const arm=(sx,ex,ey)=>{line(cx+sx,y-36,ex,ey,'#2b2430',8);line(cx+sx,y-36,ex,ey,shirt,5);dot(ex+2,ey+1,4,skin);};
+  if(up){arm(-12,cx-15,y-72);arm(11,cx+13,y-72);}          // both hands ready to catch
+  else{arm(-12,cx-20,y-20);arm(11,cx+24+Math.sin(t*9)*7,y-60);} // waving
+  pill(cx-14,y-42,28,28,7,'#2b2430');pill(cx-12,y-40,24,24,6,shirt);
+  pill(cx-12,y-64,24,25,10,'#2b2430');pill(cx-10,y-62,20,21,8,skin);
+  pill(cx-12,y-66,24,10,5,hair);
+  if(i%4===0) dot(cx,y-68,6,hair);                         // bun, long hair or cap
+  if(i%4===2){box(cx-12,y-60,4,18,hair);box(cx+8,y-60,4,18,hair);}
+  if(i%4===3){pill(cx-12,y-68,24,9,4,shirt);box(cx-22,y-62,14,3,shirt);}
+  box(cx-6,y-54,4,4,'#2b2430');box(cx+3,y-54,4,4,'#2b2430');box(cx-4,y-47,8,handoff&&handoff.caught?4:2,'#8c3a30');
+}
+function bubble(msg,x,y){                                  // speech bubble, bottom edge at y
+  const rows=[''];
+  for(const w of msg.split(' ')) if((rows.at(-1)+' '+w).length>20&&rows.at(-1)) rows.push(w); else rows[rows.length-1]=(rows.at(-1)+' '+w).trim();
+  main.font='22px "Jersey 25",monospace';
+  const w=snap(Math.max(...rows.map(l=>main.measureText(l).width))+26), h=rows.length*22+14;
+  pill(x-w/2-2,y-h-2,w+4,h+4,8,'#2b2430');pill(x-w/2,y-h,w,h,6,'#f3e8cf');
+  for(let j=0;j<10;j+=2) box(x-8+j,y+j,16-j*2,2,'#f3e8cf');
+  rows.forEach((l,i)=>text(l,x,y-h+24+i*22,18,'#2a1a12','center',true));
+}
 function drawCargo(p){
   const o=CARGO[kind].shape;
-  pill(p.x-o.hw,p.y-o.hh,o.hw*2,o.hh*2,o.r,'#120c3a');
+  g.globalAlpha*=.3;dot(p.x,p.y,24+Math.sin(performance.now()/220)*3,'#fff3a0');g.globalAlpha=hurtT>0?.45:1; // soft glow so it stands out
+  pill(p.x-o.hw,p.y-o.hh,o.hw*2,o.hh*2,o.r,kind==='chicken'?'#120c3a':'#fff6e3');
   pill(p.x-o.hw+3,p.y-o.hh+3,o.hw*2-6,o.hh*2-6,o.r-3,cargoColor());
   if(kind==='ball'){dot(p.x+2,p.y-6,2,'#120c3a');dot(p.x+7,p.y-2,2,'#120c3a');dot(p.x+1,p.y,2,'#120c3a');}
   else if(kind==='chicken'){dot(p.x+5,p.y-3,2,'#120c3a');pill(p.x+9,p.y,8,5,2,'#ffa600');pill(p.x-2,p.y-o.hh-4,8,6,3,'#ff3b4e');}
@@ -697,11 +842,11 @@ function line(x,y,a,b,c,w){
   for(let i=0;i<=n;i++) g.fillRect(snap(x+(a-x)*i/n),snap(y+(b-y)*i/n),size,size);
 }
 function ring(x,y,r,c){g.fillStyle=c;for(let i=0;i<24;i++) g.fillRect(snap(x+Math.cos(i/3.82)*r),snap(y+Math.sin(i/3.82)*r),U,U);}
-function text(t,x,y,s,c,al='center'){
+function text(t,x,y,s,c,al='center',flat=false){
   // words inside the world are saved and drawn later, so they stay sharp
-  if(g===low){const m=g.getTransform();labels.push([t,(m.a*x+m.e)*U,(m.d*y+m.f)*U,s,c,al]);return;}
+  if(g===low){const m=g.getTransform();labels.push([t,(m.a*x+m.e)*U,(m.d*y+m.f)*U,s,c,al,flat]);return;}
   g.textAlign=al;g.font=`${Math.round(Math.max(16,s*1.2))}px "Jersey 25",monospace`;
-  g.fillStyle='#1d1836';g.fillText(t,x,y+2);g.fillText(t,x+1,y+1);
+  if(!flat){g.fillStyle='#1d1836';g.fillText(t,x,y+2);g.fillText(t,x+1,y+1);}
   g.fillStyle=c;g.fillText(t,x,y);
 }
 function draw(a){
@@ -710,9 +855,10 @@ function draw(a){
   const d=at(drone), p=at(pack), rope=color('rope');
   const bw=Math.ceil(W/U), bh=Math.ceil(H/U);
   if(buf.width!==bw||buf.height!==bh){buf.width=bw;buf.height=bh;}
+  orderCard();
   g=low;labels=[];g.imageSmoothingEnabled=false;
   g.setTransform(1/U,0,0,1/U,0,0);
-  zoom+=((slow>0&&state==='play'?1.45:1)-zoom)*.12;      // ease in and out
+  zoom+=((slow>0&&state==='play'&&!training?1.45:1)-zoom)*.12;      // ease in and out
   const th=THEMES[theme];
   g.drawImage(th.sky,0,0,snap(W)+U,H);
   if(theme%2){                                           // night: stars and moon
@@ -725,14 +871,13 @@ function draw(a){
     g.globalAlpha=1;}
   for(const [img,speed] of save.quality?[[th.far,.15],[th.near,.35]]:[[th.near,.35]])
     {const wide=img.width*U;for(let x=-((cam*speed)%wide+wide)%wide;x<W;x+=wide) g.drawImage(img,snap(x),0,wide,img.height*U);}
-  box(0,H-30,W,30,'#33303c');box(0,H-30,W,12,'#ffc928');
-  for(let x=-(snap(cam)%28)-28;x<W;x+=28) for(let j=0;j<12;j+=2) box(x+j,H-30+j,12,2,'#27232f');
+  box(0,H-30,W,30,'#33303c');box(0,H-30,W,12,training?'#f3e8cf':'#ffc928');
+  if(training) for(let x=-(snap(cam)%28)-28;x<W;x+=28){box(x,H-30,14,12,'#3f8fd0');box(x,H-18,3,18,'#6d7080');}   // safety net
+  else for(let x=-(snap(cam)%28)-28;x<W;x+=28) for(let j=0;j<12;j+=2) box(x+j,H-30+j,12,2,'#27232f');
   g.save();g.translate(snap(-cam+(Math.random()-.5)*shake),snap((Math.random()-.5)*shake));
   shake*=.9;
-  if(level){                                              // checkered delivery flag
-    box(goal,120,6,H-150,'#d8d8e0');dot(goal+3,118,7,'#ffc928');
-    for(let a=0;a<6;a++) for(let b=0;b<4;b++) box(goal+6+a*12,124+b*12,12,12,(a+b)%2?'#222':'#fff');
-  }
+  const roof=level&&goal<cam+W+100;                       // the customer's rooftop, once it is close
+  if(roof) drawCustomer();
   for(const u of gusts){                                // moving streaks show the direction
     g.globalAlpha=.35;
     for(let i=0;i<12;i++){
@@ -763,7 +908,7 @@ function draw(a){
   if(hook){line(hook.a.x,hook.a.y,d.x,d.y,'#5a3b28',5);line(hook.a.x,hook.a.y,d.x,d.y,rope,2);}
   if(!bits.length){                                   // tether with a slight sag
     const mx=(d.x+p.x)/2,my=(d.y+p.y)/2+4;
-    line(d.x,d.y,mx,my,'#fff',3);line(mx,my,p.x,p.y,'#fff',3);
+    if(!handoff){line(d.x,d.y,mx,my,'#fff',3);line(mx,my,p.x,p.y,'#fff',3);}
   }
   droneArt(d);
   if(shield) ring(d.x,d.y,37,'#8ff');
@@ -783,6 +928,9 @@ function draw(a){
     for(const s of signs){path(g,s.x,s.y,s.w,s.h,SIGN_R);g.stroke();}
     for(const n of anchors) g.strokeRect(n.x-2,n.y-2,4,4);
   }
+  if(handoff) for(const c of handoff.confetti) box(c.x,c.y,6,6,c.c);
+  if(roof&&handoff&&handoff.caught) bubble(thanks(),custX(),ROOF_Y-120);
+  else if(roof&&state==='play') bubble('Over here!',custX(),ROOF_Y-86);
   for(const q of pops) if(q.msg.startsWith('Close')&&q.t>.6)
     for(let i=0;i<8;i++){const a=i*.785,k=(1-q.t)*60+8;line(q.x+Math.cos(a)*k,q.y+30+Math.sin(a)*k,q.x+Math.cos(a)*(k+7),q.y+30+Math.sin(a)*(k+7),'#fff3a0',2);}
   for(const q of pops) text(q.msg,q.x,q.y-(1-q.t)*40,20,'#ffd23f');
@@ -800,19 +948,24 @@ function draw(a){
   text(Math.max(0,Math.floor((drone.x-100)/10))+' m',14,42,30,'#fff6e3','left');
   if(state!=='over'){sprite('coin',14,52,2.5,'#ffc44d');text(String(Math.floor(tips)),36,66,17,'#fff6e3','left');}
   for(let i=0;i<3;i++) heart(14+i*24,77,i<hearts?'#ff4d5e':'#6b6478');
-  const done=level?Math.min(1,Math.max(0,(drone.x-100)/(goal-100))):0, bx=Math.max(128,W*.4), bw2=W-bx-72;
-  if(level){box(bx,22,bw2,10,'#1d1836');if(done>.02) box(bx+2,24,(bw2-4)*done,6,'#ffc44d');}
-  text(level?'LEVEL '+level:daily?'DAILY':'INFINITE',bx+bw2/2,52,16,'#fff6e3');
+  const done=training?lesson/LESSONS.length:level?Math.min(1,Math.max(0,(drone.x-100)/(goal-100))):0, bx=Math.max(128,W*.4), bw2=W-bx-72;
+  if(level){box(bx,22,bw2,10,'#1d1836');if(done>.02) box(bx+2,24,(bw2-4)*done,6,'#ffc44d');
+    const ix=bx+(bw2-4)*done;pill(ix-7,18,18,18,3,'#fff6e3');pill(ix-5,20,14,14,2,cargoColor());box(ix+1,20,2,14,'#6b4428');   // your package
+    if(state==='play'&&goal<Infinity){                     // who it is for, and how far
+      const t=customer()[0]+' '+Math.max(0,Math.ceil((goal-drone.x)/10))+' m', tx=bx+bw2/2;
+      text(t,tx-6,74,15,'#ffd23f');const tw=g.measureText(t).width/2;sprite('play',tx+tw,62,2,'#ffd23f');
+    }}
+  text(training?'TRAINING':level?'LEVEL '+level:daily?'DAILY':'INFINITE',bx+bw2/2,52,16,'#fff6e3');
   if(state==='play'&&hook&&hook.t>.25&&drone.x-drone.px>3&&drone.y-drone.py<-1.5){
     const q=at(drone);g.globalAlpha=.8;
     for(let j=0;j<8;j+=2) box(q.x-j-2,q.y-44+j,j*2+4,2,'#fff3a0');
-    if((save.boosts||0)<5) text('release',q.x,q.y-50,11,'#fff3a0');
+    if(training||(save.boosts||0)<5) text('release',q.x,q.y-50,11,'#fff3a0');
     g.globalAlpha=1;
   }
   let tip=waiting?'Tap and hold to swing':'';
-  if(level===1&&!waiting&&state==='play')     // teach by doing
+  if(level===1&&!training&&!waiting&&state==='play')     // teach by doing
     tip=drone.x<600?(hook?'Now let go to fly':'Hold to grab a hook'):drone.x<1100?'Stay off the striped street':'';
-  if(tip&&state==='play') text(tip,W/2,420,22,'#fff');
+  if(tip&&!training&&state==='play') text(tip,W/2,420,22,'#fff');
   if(kind!=='box'){
     text(CARGO[kind].name+(kind==='fragile'?' '+Math.round(cond)+'%':''),W/2,128,16,'#ffd23f');
     if(waiting&&state==='play') text(CARGO[kind].tip,W/2,450,18,'#ffd23f');
