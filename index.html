@@ -180,7 +180,7 @@ const BADGES={first:['First delivery','Finish a level',200],perfect:['Not a scra
   combo:['Daredevil','Chain 5 close calls',500],far:['Long haul','Fly 1000 m in Infinite',750],
   gentle:['Handle with care','Deliver a fragile box at 90%+',750],legend:['City courier','Finish level 24',3000]};
 const old=save.rec||{}; save.rec={};
-for(const k of ['dist','combo','cash','deliveries','perfect','skims']) save.rec[k]=old[k]>0?old[k]:0;
+for(const k of ['dist','combo','cash','deliveries','perfect','skims','drops']) save.rec[k]=old[k]>0?old[k]:0;
 if(!save.badges||typeof save.badges!=='object') save.badges={};
 function award(id){
   if(save.badges[id]) return;
@@ -291,6 +291,49 @@ const CUSTOMERS=[
   ["Postmaster June","The last parcel of the year. Nobody else could get it here.","Best courier this city ever had!"]
 ];
 const TRAINER=["Pat","Bring me my lunch and you've got the job.","My sandwich! You're hired!"];
+// how each customer looks, in the same order (the last one is Pat):
+// skin, hair colour, hair style, shirt, hat, extras
+const LOOKS=[
+  ['#c98b5e','#e8e4ea','bun','#b36bd0','','glasses'],['#8d5a3b','#2a1a12','short','#5ab8ff','','scarf'],
+  ['#f6d3b0','#2a1a12','long','#3fbf8f','',''],['#f1c08f','#5a3b28','bald','#ff5d5d','','stache stripes'],
+  ['#c98b5e','#c0562b','long','#4f7fd0','straw','apron'],['#5f3b28','#1d1420','short','#fff6e3','','tie'],
+  ['#f1c08f','#1d1420','short','#3a9e5c','cap',''],['#f6d3b0','#8a5a3c','short','#fff6e3','chef','stache apron'],
+  ['#8d5a3b','#f4f4fa','spiky','#e8e4ea','','glasses'],['#f1c08f','#b9aee0','curly','#ff8fd0','','glasses'],
+  ['#8d5a3b','#2a1a12','curly','#ffc44d','','stripes small'],['#c98b5e','#3b2417','long','#ffffff','veil',''],
+  ['#f6d3b0','#a8a4b0','bald','#6b5560','','glasses beard tie'],['#5f3b28','#3ff0d0','mohawk','#3a3440','',''],
+  ['#c98b5e','#c0562b','curly','#35507f','','sash'],['#f1c08f','#e6c46a','short','#ff8a1f','',''],
+  ['#8d5a3b','#3b2417','long','#7fd6ff','beanie','scarf'],['#f6d3b0','#c0562b','short','#ff8a1f','hard','beard stripes'],
+  ['#5f3b28','#1d1420','bun','#b37bff','beret',''],['#f1c08f','#f4f4fa','short','#2e4a78','captain','beard'],
+  ['#c98b5e','#1d1420','ponytail','#c92a45','',''],['#f6d3b0','#1d1420','short','#7a1f4a','top','stache tie'],
+  ['#f1c08f','#ff5d5d','ponytail','#7bbf4a','straw',''],['#5f3b28','#a8a4b0','bun','#2e4a78','captain','tie'],
+  ['#8d5a3b','#2a1a12','short','#5ab8ff','cap','']];
+
+/* ---------- rooftop drops (Infinite and Daily) ---------- */
+// Fly your package through the ring around a customer to toss them a parcel. Closer pays more.
+const DROP={roof:590,hands:508,ring:130,perfect:62,pay:20,perfectPay:40};
+const DROP_THANKS=['Thank you!','Right on time!','Woo-hoo!','You rock!','Finally!','Nice throw!'];
+let stops=[], nextStop=900, stopRnd=Math.random, lastWho=-1;
+function addStop(x){
+  let who=Math.floor(stopRnd()*CUSTOMERS.length);
+  if(who===lastWho) who=(who+1)%CUSTOMERS.length;         // never the same person twice in a row
+  lastWho=who;
+  stops.push({x,who,say:Math.floor(stopRnd()*DROP_THANKS.length),state:'wait',perfect:false,t:0});
+  nextStop=x+1100+stopRnd()*500;
+}
+function stepStops(dt){
+  const paid=(o,pay,msg,note)=>{tips+=pay;tally.drops+=pay;beep(note,.14);pops.push({x:o.x+30,y:DROP.hands-(pay>20||o.perfect?95:70),t:1.3,msg:msg+' +$'+pay});};
+  for(const o of stops){
+    const d=Math.hypot(pack.x-o.x,pack.y-DROP.hands);
+    if(o.state!=='wait') o.t+=dt;
+    else if(d<DROP.ring){                                 // into the ring: toss the parcel right away
+      Object.assign(o,{state:'got',t:0,fx:drone.x,fy:drone.y});
+      tally.dropped++;save.rec.drops++;paid(o,DROP.pay,'Delivered!',780);
+    }else if(pack.x>o.x+50){o.state='missed';o.t=0;}
+    if(o.state==='got'&&!o.perfect&&d<DROP.perfect){o.perfect=true;paid(o,DROP.perfectPay-DROP.pay,'Perfect!',1180);}
+  }
+  stops=stops.filter(o=>o.x>camX-300);
+}
+
 const ROOF_Y=500;                              // height of the customer's rooftop
 const customer=()=>training?TRAINER:level?CUSTOMERS[level-1]:null;
 const custX=()=>goal+150;                      // where the customer stands
@@ -332,9 +375,10 @@ function reset(){
   cond=100;tugIn=3;coins=[];heal=null;healAt=0;gusts=[];nextGust=1500;theme=level?Math.floor((level-1)/2)%4:0;shield=save.up.shield>0;
   worldRnd=daily?seeded(runKey+'city'):Math.random;gustRnd=daily?seeded(runKey+'wind'):Math.random;
   if(daily) clock=0;
-  handoff=null;lesson=0;chain=0;
+  handoff=null;lesson=0;chain=0;stops=[];nextStop=900;lastWho=-1;
+  stopRnd=daily?seeded(runKey+'stops'):Math.random;
   if(training){goal=Infinity;shield=false;}               // the rooftop is placed by the last lesson
-  tally={coins:0,close:0,calls:0,smash:0};
+  tally={drops:0,dropped:0,coins:0,close:0,calls:0,smash:0};
   spawn();
 }
 let tally;
@@ -348,9 +392,14 @@ function spawn(){
   while(nextX<camX+W+500 && nextX<goal+400){
     const hard=hardAt(nextX);                    // by position, so the daily city always matches
     anchors.push({x:nextX,y:90+worldRnd()*120});
+    const signsBefore=signs.length;
     if(!training && nextX>500 && nextX<goal-200 && worldRnd()<(level===1?.18:.3+hard*.06)){
       const y=420+worldRnd()*150;
       signs.push({x:nextX+100,y,base:y,w:36,h:90,move:hard>=4&&worldRnd()<.4,swing:hard>=5&&worldRnd()<.35,baseX:nextX+100,near:false,hit:false});
+    }
+    if(!level&&nextX>nextStop){                         // rooftop customer: use a gap, or make one if it has been a while
+      if(nextX>nextStop+700) signs.length=signsBefore;
+      if(signs.length===signsBefore) addStop(nextX+110);
     }
     if(!training&&nextX>400&&nextX<goal-200&&worldRnd()<.45){      // coin arc, kept above the signs
       const y=260+worldRnd()*80;
@@ -463,6 +512,7 @@ function step(){
   if(training){tips=0;if(pack.y+PACK.hh>H-34||drone.y+DRONE.hh>H-34) bounce();}
   if(pack.y+CARGO[kind].shape.hh>H-30||drone.y+DRONE.hh>H-30){hearts=0;beep(90,.4);return end(false);}
 
+  if(!level) stepStops(dt);
   const spd=level?1+.2*Math.min(3,save.rebirth):1;           // rebirth: livelier signs
   for(const s of signs){
     if(s.swing) s.x=s.baseX+Math.sin(clock*1.8*spd+s.baseX)*50;
@@ -538,7 +588,7 @@ function end(won){
     if(level===LEVELS) award('legend');
     save.stars[level]=Math.max(save.stars[level]||0,hearts);tips+=50*level+20*hearts;save.unlocked=Math.max(save.unlocked,Math.min(LEVELS,level+1));beep(880,.4);}
   const fee=won&&!training?50*level+20*hearts:0, base=Math.floor(tips), withCargo=Math.floor(tips*payout());
-  const fly=base-fee-tally.coins-tally.close-tally.smash, metres=Math.max(0,Math.floor((drone.x-100)/10));
+  const fly=base-fee-tally.coins-tally.close-tally.smash-tally.drops, metres=Math.max(0,Math.floor((drone.x-100)/10));
   const earned=bank();
   const run={won,fee,fly,metres,earned,cargo:withCargo-base,boost:earned-withCargo,hearts,tally:{...tally}};
   if(!won){                                   // package bursts apart
@@ -560,7 +610,7 @@ function results(run){
     +`<p>${level?'Level '+level:daily?'Daily run':'Infinite run'} · ${CARGO[kind].name}</p>`
     +`<div class="huge">${level?starRow(run.won?run.hearts:0,6):run.metres+' m'}</div>`
     +(who?`<div class="panel mid quote"><b>${who[0]}</b>${run.won?'“'+thanks()+'”':'is still waiting on the roof...'}</div>`:'')
-    +'<div class="panel">'+row('Delivery pay',run.fee)+row('Flying',run.fly)+row('Coins grabbed',run.tally.coins)
+    +'<div class="panel">'+row('Delivery pay',run.fee)+row('Flying',run.fly)+row('Rooftop drops × '+run.tally.dropped,run.tally.drops)+row('Coins grabbed',run.tally.coins)
     +row('Close calls × '+run.tally.calls,run.tally.close)+row('Signs smashed',run.tally.smash)+row('Cargo bonus',run.cargo,run.cargo<0?'red':'gold')
     +row('Rebirth bonus',run.boost)+`<p class="total"><span>TOTAL</span><span class="green">$${run.earned}</span></p></div>`
     +btn(`<span>${GOALS[m.type][0].replace('#',m.need)}</span><span>${Math.floor(m.have)}/${m.need}</span>`,missions,'note')
@@ -654,7 +704,7 @@ function missions(to){
   if(mtab==='records') return screen('records',()=>{
     const R=save.rec;
     return header('RECORDS')+tabs()+[['Longest flight',R.dist+' m'],['Best combo','x'+R.combo],['Most cash in a run','$'+R.cash],
-      ['Deliveries',R.deliveries],['Perfect deliveries',R.perfect],['Close calls',R.skims]].map(([a,b])=>`<div class="card"><span>${a}</span><span class="gold">${b}</span></div>`).join('')
+      ['Deliveries',R.deliveries],['Perfect deliveries',R.perfect],['Close calls',R.skims],['Rooftop drops',R.drops]].map(([a,b])=>`<div class="card"><span>${a}</span><span class="gold">${b}</span></div>`).join('')
       +'<h3>Achievements</h3>'+Object.entries(BADGES).map(([k,[n,what,pay]])=>`<div class="card"><span>${ico('star',2,!save.badges[k])} ${n}<small>${what}</small></span><span class="gold">${save.badges[k]?'Done':'$'+pay}</span></div>`).join('');
   },'missions');
   screen('missions',()=>header('MISSIONS')+tabs()+`<p>${rankText()}</p>`+save.missions.map(m=>
@@ -709,7 +759,7 @@ function eraseAll(){                          // keeps only your sound, vibratio
   }catch(e){menu('Could not erase',[['Back',home]],'Your browser blocked saving.');return;}
   location.reload();                          // start again from a clean save
 }
-function help(back){menu('How to play',[...(state==='menu'?[['Play training',train]]:[]),['Back',()=>settings(back)]],'Hold to hook, let go to fly. The white ring shows your next hook.<br><br>Let go while rising for a boost. Signs cost a heart, and the ground ends the run. Reach the rooftop to hand over the package.');}
+function help(back){menu('How to play',[...(state==='menu'?[['Play training',train]]:[]),['Back',()=>settings(back)]],'Hold to hook, let go to fly. The white ring shows your next hook.<br><br>Let go while rising for a boost. Signs cost a heart, and the ground ends the run. Reach the rooftop to hand over the package.<br><br>In Infinite and Daily runs, fly low past waving customers to drop off parcels for bonus cash.');}
 function pauseMenu(){
   state='pause';hook=null;holding=false;
   screen('Paused',()=>`<h1>PAUSED</h1><p>${training?'Training':level?'Level '+level:daily?'Daily run':'Infinite run'} · $${Math.floor(tips)}</p>`
@@ -725,7 +775,8 @@ $('skip').onclick=leaveTraining;
 let cardShown='';
 function orderCard(){
   const who=customer();
-  const html=state!=='play'||!who?'':training?`<small>Training ${lesson+1} of ${LESSONS.length}</small>${LESSONS[lesson]}`
+  const html=state!=='play'?'':!who?waiting?`<small>${daily?'Daily run':'Infinite run'}</small><b>Parcels for everyone!</b>Fly your package through a customer's ring to make a drop. Closer pays more.`:''
+    :training?`<small>Training ${lesson+1} of ${LESSONS.length}</small>${LESSONS[lesson]}`
     :waiting?`<small>Order ${level} · ${CARGO[kind].name}</small><b>${who[0]}</b>“${who[1]}”`:'';
   if(html===cardShown) return;
   cardShown=html;$('order').innerHTML=html;$('order').hidden=!html;
@@ -777,28 +828,76 @@ function panel(x,y,w,h){pill(x,y,w,h,6,'#23222e');pill(x+3,y+3,w-6,h-6,4,'#66718
 function sprite(name,x,y,px,c){ICONS[name].forEach((row,j)=>{for(let i=0;i<row.length;i++) if(row[i]==='#') box(x+i*px,y+j*px,px,px,c);});}
 function heart(x,y,c){pill(x,y,10,10,4,c);pill(x+8,y,10,10,4,c);for(let j=0;j<10;j+=2) box(x+j,y+7+j,18-j*2,2,c);}
 const cargoColor=()=>kind==='ball'?'#4b5bd6':kind==='chicken'?'#fff':color('pack');
-const LOOKS=[['#f1c08f','#e8e4ea','#b73a2b'],['#8d5a3b','#2a1a12','#3fbf8f'],['#f6d3b0','#c0562b','#5ab8ff'],['#c98b5e','#3b2417','#ff8fd0'],['#5f3b28','#1d1420','#ffc44d']]; // skin, hair, shirt
-function drawCustomer(){
-  const x=goal+40, w=320, cx=custX(), i=training?3:level-1, [skin,hair]=LOOKS[i%5], shirt=LOOKS[(i*2+1)%5][2];
-  box(x,ROOF_Y,w,H-30-ROOF_Y,'#9a4f3f');                  // the building
-  for(let y=ROOF_Y+22;y<H-30;y+=12) box(x,y,w,2,'#7c3c34');
-  for(let a=24;a<w-30;a+=56){box(x+a-3,ROOF_Y+47,30,42,'#c9a585');box(x+a,ROOF_Y+50,24,36,'#ffd27a');box(x+a+11,ROOF_Y+50,2,36,'#c9a585');}
-  box(x-6,ROOF_Y,w+12,14,'#c9a585');box(x-6,ROOF_Y+14,w+12,4,'#0005');
+// x = middle, y = feet. pose: wave, catch, happy or sad
+function person(cx,y,[skin,hair,style,shirt,hat,extras],pose){
+  const has=k=>extras.includes(k), dark='#2b2430', t=performance.now()/1000, leg=has('small')?8:18;
+  box(cx-9,y-leg,7,leg,'#3a3440');box(cx+3,y-leg,7,leg,'#3a3440');
+  y+=18-leg;                                               // children: same body, shorter legs
+  if(hat==='veil'){pill(cx-17,y-66,34,50,10,'#e9e4f2');}
+  if(style==='long'){pill(cx-15,y-64,30,36,8,dark);pill(cx-13,y-62,26,32,7,hair);}
+  if(style==='ponytail'){pill(cx-24,y-60,14,30,6,dark);pill(cx-22,y-58,10,26,5,hair);}
+  const arm=(sx,ex,ey)=>{line(cx+sx,y-36,ex,ey,dark,8);line(cx+sx,y-36,ex,ey,shirt,5);dot(ex+2,ey+1,4,skin);};
+  if(pose==='catch'||pose==='happy'){arm(-12,cx-15,y-72);arm(11,cx+13,y-72);}
+  else if(pose==='sad'){arm(-12,cx-20,y-20);arm(11,cx+18,y-20);}
+  else{arm(-12,cx-20,y-20);arm(11,cx+24+Math.sin(t*9)*7,y-60);}
+  pill(cx-14,y-42,28,28,7,dark);pill(cx-12,y-40,24,24,6,shirt);                          // body
+  if(has('stripes')) for(const k of [33,25]) box(cx-12,y-k,24,3,'#fff6e3');
+  if(has('apron')){box(cx-8,y-32,16,15,hat==='chef'?'#d8d8e0':'#35507f');box(cx-8,y-40,3,8,'#35507f');box(cx+5,y-40,3,8,'#35507f');}
+  if(has('sash')) line(cx-9,y-38,cx+8,y-20,'#ffc44d',5);
+  if(has('tie')) {box(cx-2,y-38,4,14,'#b73a2b');box(cx-4,y-38,8,4,'#b73a2b');}
+  pill(cx-12,y-64,24,25,10,dark);pill(cx-10,y-62,20,21,8,skin);                          // head
+  if(style!=='bald'&&style!=='mohawk') pill(cx-12,y-66,24,10,5,hair);
+  if(style==='bald'){box(cx-12,y-56,3,8,hair);box(cx+9,y-56,3,8,hair);}
+  if(style==='bun') dot(cx,y-69,7,hair);
+  if(style==='long'){box(cx-12,y-60,4,20,hair);box(cx+8,y-60,4,20,hair);}
+  if(style==='mohawk') pill(cx-4,y-76,8,18,3,hair);
+  if(style==='spiky') for(const k of [-12,-6,0,6]) box(cx+k+1,y-72+(k%4?0:3),4,10,hair);
+  if(style==='curly') for(const [a,b] of [[-10,-58],[-9,-65],[0,-69],[9,-65],[10,-58]]) dot(cx+a,y+b,6,hair);
+  box(cx-6,y-54,4,4,dark);box(cx+3,y-54,4,4,dark);
+  if(has('glasses')){for(const k of [-8,2]){box(cx+k,y-56,8,8,dark);box(cx+k+2,y-54,4,4,'#bfefff');}box(cx-1,y-54,4,2,dark);}
+  if(has('beard')){pill(cx-10,y-50,20,14,6,hair);}
+  if(pose==='sad'){box(cx-4,y-46,8,2,'#8c3a30');box(cx-6,y-44,2,2,'#8c3a30');box(cx+4,y-44,2,2,'#8c3a30');}
+  else box(cx-4,y-47,8,pose==='happy'?4:2,'#8c3a30');
+  if(has('stache')) pill(cx-8,y-51,16,4,2,hair);
+  if(has('scarf')){pill(cx-12,y-44,24,7,3,'#b73a2b');box(cx+4,y-40,6,14,'#b73a2b');}
+  if(hat==='cap'){pill(cx-12,y-69,24,10,4,'#b73a2b');box(cx-22,y-62,14,3,'#b73a2b');}
+  if(hat==='chef'){pill(cx-14,y-84,28,16,8,'#fff');box(cx-10,y-72,20,10,'#e8e4ea');}
+  if(hat==='straw'){pill(cx-10,y-74,20,14,5,'#e6c46a');box(cx-20,y-63,40,4,'#e6c46a');box(cx-10,y-66,20,3,'#b73a2b');}
+  if(hat==='hard'){pill(cx-13,y-73,26,14,8,'#ffc928');box(cx-17,y-62,34,3,'#ffc928');box(cx-2,y-75,4,12,'#fff0b8');}
+  if(hat==='top'){box(cx-10,y-86,20,24,'#1d1420');box(cx-17,y-64,34,4,'#1d1420');box(cx-10,y-69,20,4,'#b73a2b');}
+  if(hat==='beret'){pill(cx-16,y-71,28,10,5,'#ff4f8b');box(cx-3,y-75,3,5,'#ff4f8b');}
+  if(hat==='beanie'){pill(cx-12,y-73,24,14,7,'#ff5d5d');box(cx-12,y-63,24,4,'#fff6e3');dot(cx,y-75,4,'#fff6e3');}
+  if(hat==='captain'){pill(cx-14,y-74,28,10,4,'#fff6e3');box(cx-12,y-66,24,5,'#1d2a4a');dot(cx,y-68,3,'#ffc44d');}
+  if(hat==='veil'){for(const k of [-10,-3,4]) dot(cx+k+2,y-67,4,k===-3?'#ff8fd0':'#fff');}
+}
+function roof(x,y,w,windows){                              // brick building with a flat roof
+  box(x,y,w,H-30-y,'#9a4f3f');
+  for(let q=y+22;q<H-30;q+=12) box(x,q,w,2,'#7c3c34');
+  if(windows) for(let a=24;a<w-30;a+=56){box(x+a-3,y+47,30,42,'#c9a585');box(x+a,y+50,24,36,'#ffd27a');box(x+a+11,y+50,2,36,'#c9a585');}
+  box(x-6,y,w+12,14,'#c9a585');box(x-6,y+14,w+12,4,'#0005');
+}
+function drawCustomer(){                                   // the end of a level
+  const x=goal+40, cx=custX();
+  roof(x,ROOF_Y,320,true);
   box(x+215,ROOF_Y-80,64,80,'#7a3a34');box(x+209,ROOF_Y-86,76,8,'#c9a585');box(x+229,ROOF_Y-58,36,58,'#3f6f8a');box(x+256,ROOF_Y-32,4,6,'#ffc44d'); // stair door
   box(x+18,ROOF_Y-16,22,16,'#b86a3c');dot(x+29,ROOF_Y-26,14,'#3f9a5f');                    // plant
   pill(cx-34,ROOF_Y-4,68,6,2,'#ffc44d');                   // delivery mat
-  const y=ROOF_Y-4-customerHop(), t=performance.now()/1000, up=!!handoff;
-  box(cx-9,y-18,7,18,'#3a3440');box(cx+3,y-18,7,18,'#3a3440');
-  const arm=(sx,ex,ey)=>{line(cx+sx,y-36,ex,ey,'#2b2430',8);line(cx+sx,y-36,ex,ey,shirt,5);dot(ex+2,ey+1,4,skin);};
-  if(up){arm(-12,cx-15,y-72);arm(11,cx+13,y-72);}          // both hands ready to catch
-  else{arm(-12,cx-20,y-20);arm(11,cx+24+Math.sin(t*9)*7,y-60);} // waving
-  pill(cx-14,y-42,28,28,7,'#2b2430');pill(cx-12,y-40,24,24,6,shirt);
-  pill(cx-12,y-64,24,25,10,'#2b2430');pill(cx-10,y-62,20,21,8,skin);
-  pill(cx-12,y-66,24,10,5,hair);
-  if(i%4===0) dot(cx,y-68,6,hair);                         // bun, long hair or cap
-  if(i%4===2){box(cx-12,y-60,4,18,hair);box(cx+8,y-60,4,18,hair);}
-  if(i%4===3){pill(cx-12,y-68,24,9,4,shirt);box(cx-22,y-62,14,3,shirt);}
-  box(cx-6,y-54,4,4,'#2b2430');box(cx+3,y-54,4,4,'#2b2430');box(cx-4,y-47,8,handoff&&handoff.caught?4:2,'#8c3a30');
+  person(cx,ROOF_Y-4-customerHop(),LOOKS[training?CUSTOMERS.length:level-1],handoff?(handoff.caught?'happy':'catch'):'wave');
+}
+function drawStop(o){                                      // a rooftop customer in Infinite or Daily
+  const k=Math.min(1,o.t/.25), got=o.state==='got'&&k===1, hop=got&&o.t<2?Math.abs(Math.sin(o.t*9))*8:0;
+  roof(o.x-70,DROP.roof,140,false);pill(o.x-30,DROP.roof-4,60,6,2,'#ffc44d');
+  const circle=(rad,n,c,spin)=>{for(let i=0;i<n;i++){const a=i/n*Math.PI*2+clock*spin;box(o.x+Math.cos(a)*rad-3,DROP.hands+Math.sin(a)*rad-3,6,6,c);}};
+  g.globalAlpha=.8+Math.sin(performance.now()/200)*.2;
+  if(o.state==='wait') circle(DROP.ring,36,'#fff6e3',.4);
+  if(o.state!=='missed'&&!o.perfect&&drone.x<o.x+60) circle(DROP.perfect,18,'#ffc44d',-.4);
+  g.globalAlpha=1;
+  person(o.x,DROP.roof-4-hop,LOOKS[o.who],o.state==='got'?(got?'happy':'catch'):o.state==='missed'?'sad':'wave');
+  if(o.state==='got'){                                     // the parcel in the air, then in their hands
+    const hx=o.x, hy=DROP.roof-84-hop, x=o.fx+(hx-o.fx)*k, y=o.fy+(hy-o.fy)*k-Math.sin(k*Math.PI)*30;
+    pill(x-10,y-10,20,20,3,'#fff6e3');pill(x-8,y-8,16,16,2,color('pack'));box(x-1,y-8,3,16,'#6b4428');
+    if(got&&o.t<2.2) bubble(DROP_THANKS[o.say],o.x,DROP.roof-112);
+  }else if(o.state==='missed'&&o.t<1.6) bubble('Hey! Down here!',o.x,DROP.roof-90);
 }
 function bubble(msg,x,y){                                  // speech bubble, bottom edge at y
   const rows=[''];
@@ -876,8 +975,9 @@ function draw(a){
   else for(let x=-(snap(cam)%28)-28;x<W;x+=28) for(let j=0;j<12;j+=2) box(x+j,H-30+j,12,2,'#27232f');
   g.save();g.translate(snap(-cam+(Math.random()-.5)*shake),snap((Math.random()-.5)*shake));
   shake*=.9;
-  const roof=level&&goal<cam+W+100;                       // the customer's rooftop, once it is close
-  if(roof) drawCustomer();
+  const atRoof=level&&goal<cam+W+100;                       // the customer's rooftop, once it is close
+  if(atRoof) drawCustomer();
+  for(const o of stops) if(o.x<cam+W+160) drawStop(o);
   for(const u of gusts){                                // moving streaks show the direction
     g.globalAlpha=.35;
     for(let i=0;i<12;i++){
@@ -929,8 +1029,8 @@ function draw(a){
     for(const n of anchors) g.strokeRect(n.x-2,n.y-2,4,4);
   }
   if(handoff) for(const c of handoff.confetti) box(c.x,c.y,6,6,c.c);
-  if(roof&&handoff&&handoff.caught) bubble(thanks(),custX(),ROOF_Y-120);
-  else if(roof&&state==='play') bubble('Over here!',custX(),ROOF_Y-86);
+  if(atRoof&&handoff&&handoff.caught) bubble(thanks(),custX(),ROOF_Y-120);
+  else if(atRoof&&state==='play') bubble('Over here!',custX(),ROOF_Y-86);
   for(const q of pops) if(q.msg.startsWith('Close')&&q.t>.6)
     for(let i=0;i<8;i++){const a=i*.785,k=(1-q.t)*60+8;line(q.x+Math.cos(a)*k,q.y+30+Math.sin(a)*k,q.x+Math.cos(a)*(k+7),q.y+30+Math.sin(a)*(k+7),'#fff3a0',2);}
   for(const q of pops) text(q.msg,q.x,q.y-(1-q.t)*40,20,'#ffd23f');
@@ -955,6 +1055,11 @@ function draw(a){
       const t=customer()[0]+' '+Math.max(0,Math.ceil((goal-drone.x)/10))+' m', tx=bx+bw2/2;
       text(t,tx-6,74,15,'#ffd23f');const tw=g.measureText(t).width/2;sprite('play',tx+tw,62,2,'#ffd23f');
     }}
+  const ahead=!level&&state==='play'&&stops.find(o=>o.state==='wait'&&o.x>drone.x);
+  if(ahead){                                             // next rooftop customer
+    const t=CUSTOMERS[ahead.who][0]+' '+Math.ceil((ahead.x-drone.x)/10)+' m', tx=bx+bw2/2;
+    text(t,tx-6,74,15,'#ffd23f');const tw=g.measureText(t).width/2;sprite('play',tx+tw,62,2,'#ffd23f');
+  }
   text(training?'TRAINING':level?'LEVEL '+level:daily?'DAILY':'INFINITE',bx+bw2/2,52,16,'#fff6e3');
   if(state==='play'&&hook&&hook.t>.25&&drone.x-drone.px>3&&drone.y-drone.py<-1.5){
     const q=at(drone);g.globalAlpha=.8;
