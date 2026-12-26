@@ -634,11 +634,8 @@ function draw(a){
     box(s.x+16,s.y+40,4,9,c);box(s.x+16,s.y+51,4,3,c);
   }
   for(const c of coins){dot(c.x,c.y,9,'#1a1020');dot(c.x,c.y,6,'#ffd21f');box(c.x-3,c.y-4,3,7,'#fff3a0');}
-  if(save.quality&&state==='play'&&drone.x-drone.px>7)      // speed lines
-    for(let i=0;i<4;i++) box(d.x-70-i*9%30,d.y-24+i*16,30,3,'#fff9');
   const next=state==='play'&&!hook&&pick();        // ring shows your next hook
   if(next) ring(next.x,next.y,21,'#fff');
-  trail.forEach(([x,y],i)=>{g.globalAlpha=i/40;dot(x,y,5,rope);});g.globalAlpha=1;
   if(hook){line(hook.a.x,hook.a.y,d.x,d.y,'#5a3b28',5);line(hook.a.x,hook.a.y,d.x,d.y,rope,2);}
   if(!bits.length){                                   // tether with a slight sag
     const mx=(d.x+p.x)/2,my=(d.y+p.y)/2+4;
