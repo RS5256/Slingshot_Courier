@@ -27,6 +27,7 @@ button.back{width:44px;padding:8px;background:#35206a;color:#fff}
 .tile em{display:block;width:34px;height:34px;border-radius:10px;margin:0 auto 6px}
 .tabs{display:flex;gap:4px;margin:8px 0}.tabs button{font-size:13px;padding:10px 2px;background:#35206a;color:#fff}.tabs button.on{background:#3ff0d0;color:#120c3a}
 .card{border-radius:16px;padding:12px;margin:8px 0;text-align:left;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+.daily{border-color:#ffc928;background:#44316e}.daily .meter div{background:#ffc928}.muted{opacity:.72;font-size:12px}
 .meter{width:100%;height:8px;border-radius:4px;background:#120c3a;overflow:hidden}.meter div{height:100%;background:#3ff0d0}
 #nav{display:flex;background:#120c3a;padding-bottom:env(safe-area-inset-bottom,0px)}#nav:empty{display:none}
 #nav button{background:none;color:#8f84bd;font-size:12px;margin:0;padding:8px 0}#nav button.on{color:#3ff0d0}#nav b{display:block;font-size:20px}
@@ -115,7 +116,7 @@ const GOALS={skim:['Make # close calls',5,2,150],boost:['Land # release boosts',
   meters:['Fly # metres',800,250,200],deliver:['Complete # levels',2,1,250],perfect:['Finish # levels without damage',1,0,300],
   hooks:['Grab # hooks',30,10,100],streak:['Chain 3 close calls # times',1,1,250],
   endless:['Fly # metres in Infinite',500,200,250],earn:['Earn $# from runs',500,250,150],
-  speed:['Hit top speed # times',3,2,150]};
+  speed:['Hit top speed # times',3,2,150],tokens:['Collect # courier stamps',8,3,200]};
 function newMission(){
   const used=save.missions.map(m=>m.type), free=Object.keys(GOALS).filter(t=>!used.includes(t));
   const type=free[Math.floor(Math.random()*free.length)], [,base,grow,pay]=GOALS[type];
@@ -127,7 +128,23 @@ const saved=Array.isArray(save.missions)?save.missions:[];
 save.missions=[];
 for(const m of saved) if(m&&Object.hasOwn(GOALS,m.type)&&m.need>0&&m.have>=0&&m.pay>0&&save.missions.length<3&&!save.missions.some(o=>o.type===m.type)) save.missions.push(m);
 while(save.missions.length<3) save.missions.push(newMission());
+/* ---------- daily challenge + check-in ---------- */
+const DAILY_TYPES=['skim','boost','meters','hooks','endless','earn','speed','streak'];
+const dayKey=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;};
+function dailyFor(day){
+  let seed=0;for(const ch of day) seed=(seed*31+ch.charCodeAt(0))>>>0;
+  const type=DAILY_TYPES[seed%DAILY_TYPES.length], [,base,grow,pay]=GOALS[type];
+  return {date:day,type,have:0,need:Math.max(1,Math.round(base*.75)),pay:pay+150,complete:false};
+}
+if(!save.daily||save.daily.date!==dayKey()||!DAILY_TYPES.includes(save.daily.type)||!Number.isFinite(save.daily.need)||save.daily.need<1||!Number.isFinite(save.daily.have)||save.daily.have<0||!Number.isFinite(save.daily.pay)||save.daily.pay<0) save.daily=dailyFor(dayKey());
+else save.daily.have=Math.min(save.daily.need,save.daily.have);
+if(!Number.isFinite(save.loginStreak)||save.loginStreak<0) save.loginStreak=0;
+if(typeof save.lastLogin!=='string') save.lastLogin='';
 function progress(type,n=1){
+  if(save.daily&&save.daily.type===type&&!save.daily.complete){
+    save.daily.have=Math.min(save.daily.need,save.daily.have+n);
+    if(save.daily.have>=save.daily.need){save.daily.complete=true;save.cash+=save.daily.pay;beep(1040,.25);pops.push({x:drone?.x||W/2,y:(drone?.y||300)-90,t:2,msg:'Daily challenge! +$'+save.daily.pay});store();}
+  }
   save.missions.forEach((m,i)=>{
     if(m.type!==type) return;
     m.have+=n;
@@ -138,6 +155,13 @@ function progress(type,n=1){
     save.missions[i]=newMission();store();
   });
 }
+function checkIn(){
+  const today=dayKey();if(save.lastLogin===today) return false;
+  const yesterday=new Date();yesterday.setDate(yesterday.getDate()-1);
+  const yKey=`${yesterday.getFullYear()}-${String(yesterday.getMonth()+1).padStart(2,'0')}-${String(yesterday.getDate()).padStart(2,'0')}`;
+  save.loginStreak=save.lastLogin===yKey?Math.min(7,save.loginStreak+1):1;
+  save.lastLogin=today;const reward=100+save.loginStreak*50;save.cash+=reward;save.loginReward=reward;store();return true;
+}
 if(!save.stars||typeof save.stars!=='object') save.stars={};
 if(save.stars[8]&&save.unlocked===8) save.unlocked=9;       // beat the old last level
 save.debug=false;
@@ -145,7 +169,7 @@ const BADGES={first:['First delivery','Finish a level',200],perfect:['Not a scra
   combo:['Daredevil','Chain 5 close calls',500],far:['Long haul','Fly 1000 m in Infinite',750],
   gentle:['Handle with care','Deliver a fragile box at 90%+',750],legend:['City courier','Finish level 24',3000]};
 const old=save.rec||{}; save.rec={};
-for(const k of ['dist','combo','cash','deliveries','perfect','skims']) save.rec[k]=old[k]>0?old[k]:0;
+for(const k of ['dist','combo','cash','deliveries','perfect','skims','tokens','score']) save.rec[k]=old[k]>0?old[k]:0;
 if(!save.badges||typeof save.badges!=='object') save.badges={};
 function award(id){
   if(save.badges[id]) return;
@@ -227,14 +251,14 @@ let gusts=[], nextGust=1500, kind='box', cond=100, tugIn=3;
 const payout=()=>kind==='fragile'?.5+cond/100:CARGO[kind].bonus;
 
 /* ---------- run setup ---------- */
-let state='menu', level=0, drone, pack, anchors, signs, pops, trail, hook, camX, oldCam, hearts, tips, hurtT, nextX, combo, waiting, goal, clock=0;
+let state='menu', level=0, drone, pack, anchors, signs, tokens, pops, trail, hook, camX, oldCam, hearts, tips, hurtT, nextX, combo, waiting, goal, clock=0, styleScore=0, tokenCount=0, boostCount=0, maxSpeed=0, scoreTick=0;
 function body(x,y,px){return {x,y,px,py:y,ox:x,oy:y};}
 let bits=[], shake=0, slow=0, zoom=1;
 function reset(){
   bits=[];shake=0;slow=0;zoom=1;
   drone=body(100,300,94); pack=body(100,355,94);
-  anchors=[];signs=[];pops=[];trail=[];hook=null;holding=false;look=0;furthest=100;fast=false;nextX=220;camX=oldCam=drone.x-W*.3;
-  hearts=3;tips=0;hurtT=0;combo=0;waiting=true;
+  anchors=[];signs=[];tokens=[];pops=[];trail=[];hook=null;holding=false;look=0;furthest=100;fast=false;nextX=220;camX=oldCam=drone.x-W*.3;
+  hearts=3;tips=0;hurtT=0;combo=0;waiting=true;styleScore=0;tokenCount=0;boostCount=0;maxSpeed=0;scoreTick=0;
   goal=level?1600+Math.min(level,8)*900+Math.max(0,level-8)*250:Infinity;      // level 0 = infinite mode
   // levels 3+ rotate the specials; Infinite uses them only if switched on
   kind=level?cargoFor(level):(!level&&save.special&&state!=='menu')?SPECIALS[Math.floor(Math.random()*Math.min(3,rank()+1))]:'box';
@@ -250,13 +274,14 @@ function spawn(){
   gusts=gusts.filter(u=>u.x+u.w>camX-300);
   while(nextX<camX+W+500 && nextX<goal+400){
     anchors.push({x:nextX,y:90+Math.random()*120});
+    if(nextX>360 && nextX<goal-160 && Math.random()<(level===1?.62:.48)) tokens.push({x:nextX+55+Math.random()*35,y:185+Math.random()*190,phase:Math.random()*6.28});
     if(nextX>500 && nextX<goal-200 && Math.random()<(level===1?.18:.3+hard*.06)){
       const y=420+Math.random()*150;
       signs.push({x:nextX+100,y,base:y,w:36,h:90,move:hard>=4&&Math.random()<.4,swing:hard>=5&&Math.random()<.35,baseX:nextX+100,near:false,hit:false});
     }
     nextX+=level===1?180+Math.random()*30:200+hard*6+Math.random()*60;
   }
-  anchors=anchors.filter(a=>a.x>camX-300); signs=signs.filter(s=>s.x>camX-300);
+  anchors=anchors.filter(a=>a.x>camX-300); signs=signs.filter(s=>s.x>camX-300); tokens=tokens.filter(t=>t.x>camX-80);
 }
 function start(l){level=l;state='play';reset();hide();}
 
@@ -284,13 +309,15 @@ function release(){
     const vx=drone.x-drone.px,vy=drone.y-drone.py;
     if(vx>3&&vy<-1.5){
       drone.px=drone.x-vx*1.15;drone.py=drone.y-vy*1.15;
-      pops.push({x:drone.x,y:drone.y-30,t:.7,msg:'Boost!'});beep(760,.12);save.boosts=(save.boosts||0)+1;progress('boost');
+      pops.push({x:drone.x,y:drone.y-30,t:.7,msg:'Boost!'});beep(760,.12);save.boosts=(save.boosts||0)+1;boostCount++;styleScore+=125;progress('boost');
     }
   }
   holding=false;hook=null;
 }
-cv.addEventListener('pointerdown',e=>{e.preventDefault();press();});
-addEventListener('pointerup',release); addEventListener('pointercancel',release);
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId);}catch(_){}press();});
+cv.addEventListener('pointerup',e=>{e.preventDefault();release();});
+cv.addEventListener('pointercancel',release);
+cv.addEventListener('lostpointercapture',release);
 addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault(); if(!e.repeat) press();}
   if(e.code==='Escape'){ if(state==='play') pauseMenu(); else if(state==='pause') resume(); }
@@ -326,6 +353,8 @@ function step(){
   if(v>=13.5&&!fast){fast=true;progress('speed');}
   if(v<9) fast=false;
   if(v>14){drone.px=drone.x-vx/v*14;drone.py=drone.y-vy/v*14;}
+  maxSpeed=Math.max(maxSpeed,v);scoreTick+=dt;if(v>10&&scoreTick>=.5){styleScore+=Math.round(v*4);scoreTick=0;}
+  for(let i=tokens.length-1;i>=0;i--){const t=tokens[i];if(Math.hypot(drone.x-t.x,drone.y-t.y)<29){tokens.splice(i,1);tokenCount++;tips+=25;styleScore+=250;combo=Math.min(5,combo+1);pops.push({x:t.x,y:t.y-18,t:1,msg:'STAMP! +$25'});beep(820,.09);progress('tokens');save.rec.tokens++;save.rec.combo=Math.max(save.rec.combo,combo);}}
   const dx=pack.x-drone.x,dy=pack.y-drone.y,d=Math.hypot(dx,dy);
   if(d>55){pack.x=drone.x+dx/d*55;pack.y=drone.y+dy/d*55;}
   for(const u of gusts) if(drone.x>u.x&&drone.x<u.x+u.w){if(u.up) drone.y-=.14; else drone.x-=.07;}
@@ -360,7 +389,7 @@ function step(){
       }
       s.near=true;
     }else if(!s.near&&gp<30&&pack.x>s.x+s.w){
-      s.near=true; slow=.7; const bonus=(5+2*save.up.bonus)*Math.min(++combo,5); tips+=bonus; beep(600+combo*80,.12);
+      s.near=true; slow=.7; const bonus=(5+2*save.up.bonus)*Math.min(++combo,5); tips+=bonus;styleScore+=150*combo; beep(600+combo*80,.12);
       pops.push({x:s.x,y:s.y-15,t:1,msg:'Close! +$'+bonus});progress('skim');save.rec.skims++;save.rec.combo=Math.max(save.rec.combo,combo);if(combo>=5) award('combo');if(combo===3) progress('streak');
     }
   }
@@ -385,6 +414,10 @@ function end(won){
     save.stars[level]=Math.max(save.stars[level]||0,hearts);tips+=50*level+20*hearts;save.unlocked=Math.max(save.unlocked,Math.min(LEVELS,level+1));beep(880,.4);}
   const note=kind==='box'?'':` ${CARGO[kind].name}${kind==='fragile'?' at '+Math.round(cond)+'%':''}: x${payout().toFixed(1)} pay.`;
   const earned=bank();
+  const distance=Math.max(0,Math.floor((drone.x-100)/10));
+  const runScore=Math.floor(styleScore+distance*10+tokenCount*100+boostCount*75+combo*40);
+  const grade=runScore>=12000?'S':runScore>=8000?'A':runScore>=4500?'B':runScore>=2000?'C':'D';
+  save.rec.score=Math.max(save.rec.score,runScore);store();
   if(!won){                                   // package bursts apart
     shake=20;
     for(let i=0;i<30;i++) bits.push({x:pack.x,y:Math.min(pack.y,H-45),vx:Math.random()*10-5,vy:-Math.random()*9,c:i%3?cargoColor():'#fff1c9'});
@@ -393,7 +426,7 @@ function end(won){
   setTimeout(()=>menu(won?'Delivered! '+'★'.repeat(hearts):'Package destroyed',[
     ...(won&&level<LEVELS?[['Next level',()=>start(level+1)]]:[]),
     ['Play again',()=>start(level)],['Main menu',home,1]
-  ],`Earned $${earned}.${note} Bank $${save.cash}.`+(level?'':` Best run $${save.best}.`)+' '+nextUnlock()),won?0:900);
+  ],`RANK ${grade} · ${runScore.toLocaleString()} SCORE · ${tokenCount} STAMPS · ${boostCount} BOOSTS. Earned $${earned}.${note} ${level?'Level '+level+' · ':''}${distance} m travelled · ${hearts}/3 hearts. Bank $${save.cash}.`+(level?'':` Best run $${save.best}.`)+' '+nextUnlock()),won?0:900);
 }
 
 /* ---------- menus ---------- */
@@ -412,6 +445,8 @@ function screen(id,build,nav=''){
 }
 $('ui').onclick=e=>{const t=e.target.closest('[data-i]');if(t&&!t.disabled){beep(520,.06);acts[t.dataset.i]();}};
 const wallet=()=>`<div class="bar"><span>${RANKS[rank()][0]}</span><span class="gold">$${save.cash}</span></div>`;
+const dailyCard=()=>{const d=save.daily,goal=GOALS[d.type][0].replace('#',d.need);return `<div class="card daily"><b>☀ DAILY CHALLENGE</b><span class="gold">${d.complete?'COMPLETE':'$'+d.pay}</span><div>${goal}</div><div class="meter"><div style="width:${Math.min(100,d.have/d.need*100)}%"></div></div><small>${Math.floor(d.have)} / ${d.need} ${d.complete?'· Reward paid!':'· Progress carries across runs'}</small></div>`;};
+const checkInCard=()=>save.lastLogin===dayKey()?`<div class="card"><span>Daily check-in</span><span class="gold">${save.loginStreak}-day streak ✓</span></div>`:`<div class="card daily"><span><b>Daily check-in</b><small>Claim today's coins · ${save.loginStreak||0}-day streak</small></span>${btn('CLAIM +$'+(100+(Math.min(7,(save.loginStreak||0)+1))*50),()=>{checkIn();home();},'two')}</div>`;
 const header=(title,back)=>`<div class="head">${back?btn('‹',back,'back'):''}<h2>${title}</h2></div>`;
 const toggle=(name,info,on,fn)=>btn(`<span>${name}<small>${info}</small></span><i class="${on?'yes':''}">${on?'ON':'OFF'}</i>`,fn,'row');
 // generic dialog for results, pause and confirmations
@@ -422,6 +457,7 @@ function home(){
   state='menu';level=0;reset();theme=0;
   screen('home',()=>'<div class="logo">SLINGSHOT<span>COURIER</span></div><div class="low">'+wallet()
     +btn(`PLAY LEVELS<small>Level ${save.unlocked} of ${LEVELS}</small>`,levels,'big two')
+    +checkInCard()+dailyCard()
     +'<div class="grid">'+btn(`INFINITE RUN<small>Best $${save.best}</small>`,()=>start(0),'go')
     +btn('WORKSHOP<small>Upgrades and gear</small>',()=>shop('upgrades'),'blue')+'</div>'
     +toggle('Special cargo','Infinite mode only',save.special,()=>{save.special=!save.special;store();home();})+'</div>','play');
@@ -438,11 +474,11 @@ function missions(to){
   const tabs=()=>'<div class="tabs">'+[['missions','Missions'],['records','Records']].map(([k,l])=>btn(l,()=>missions(k),k===mtab?'on':'')).join('')+'</div>';
   if(mtab==='records') return screen('records',()=>{
     const R=save.rec;
-    return header('Records')+tabs()+[['Longest flight',R.dist+' m'],['Best combo','x'+R.combo],['Most cash in a run','$'+R.cash],
+    return header('Records')+tabs()+[['Longest flight',R.dist+' m'],['Best combo','x'+R.combo],['Best run score',R.score.toLocaleString()],['Courier stamps',R.tokens],['Most cash in a run','$'+R.cash],
       ['Deliveries',R.deliveries],['Perfect deliveries',R.perfect],['Close calls',R.skims]].map(([a,b])=>`<div class="card"><span>${a}</span><span class="gold">${b}</span></div>`).join('')
       +'<h3>Achievements</h3>'+Object.entries(BADGES).map(([k,[n,what,pay]])=>`<div class="card"><span>${save.badges[k]?'★':'☆'} ${n}<small>${what}</small></span><span class="gold">${save.badges[k]?'Done':'$'+pay}</span></div>`).join('');
   },'missions');
-  screen('missions',()=>header('Missions')+tabs()+`<p>${rankText()}</p>`+save.missions.map(m=>
+  screen('missions',()=>header('Missions')+tabs()+`<p>${rankText()}</p>`+dailyCard()+save.missions.map(m=>
     `<div class="card"><span>${GOALS[m.type][0].replace('#',m.need)}</span><span class="gold">$${m.pay}</span>
     <div class="meter"><div style="width:${Math.min(100,m.have/m.need*100)}%"></div></div><small>${Math.floor(m.have)} / ${m.need}</small></div>`).join('')
     +`<p><small>${save.done} completed</small></p>`,'missions');
@@ -478,7 +514,7 @@ function settings(back){
       ['Cancel',()=>settings(back),1]],'Upgrades, ranks, level unlocks and best run stay.'),'danger'),
     back===home?'settings':'');
 }
-function help(back){menu('How to play',[['Back',()=>settings(back)]],'Hold to hook, let go to fly. The white ring shows your next hook.<br><br>Let go while rising for a boost. Signs cost a heart, and the ground ends the run.');}
+function help(back){menu('How to play',[['Back',()=>settings(back)]],'Hold to hook, let go to fly. The white ring shows your next hook.<br><br>Let go while rising for a boost. Grab glowing courier stamps for bonus cash and score. Chain close calls and stamps to build your multiplier. Signs cost a heart, and the ground ends the run.');}
 function pauseMenu(){
   state='pause';hook=null;holding=false;
   screen('Paused',()=>`<h1>PAUSED</h1><p>${level?'Level '+level:'Infinite run'} · $${Math.floor(tips)}</p>`
@@ -621,6 +657,7 @@ function draw(a){
     for(let j=0;j<22;j+=2) box(s.x+18-j/2-2,s.y+34+j,j+4,2,'#2b2430');             // warning triangle
     box(s.x+16,s.y+40,4,9,c);box(s.x+16,s.y+51,4,3,c);
   }
+  for(const t of tokens){const bob=Math.sin(clock*4+t.phase)*5;const yy=t.y+bob;g.globalAlpha=.25;dot(t.x,yy,17,'#ffd23f');g.globalAlpha=1;dot(t.x,yy,9,'#ffc928');box(t.x-2,yy-6,4,12,'#fff0a0');box(t.x-6,yy-2,12,4,'#fff0a0');}
   const next=state==='play'&&!hook&&pick();        // ring shows your next hook
   if(next) ring(next.x,next.y,21,'#fff');
   trail.forEach(([x,y],i)=>{g.globalAlpha=i/40;dot(x,y,5,rope);});g.globalAlpha=1;
@@ -660,6 +697,7 @@ function draw(a){
   panel(8,14,88,36);
   for(let i=0;i<3;i++) heart(18+i*24,23,i<hearts?'#ff3b4e':'#555064');
   if(state!=='over'){panel(8,54,96,34);dot(24,71,8,'#ffc928');box(22,67,3,8,'#a8741a');text('$'+Math.floor(tips),38,77,16,'#ffd23f','left');}
+  if(combo>1&&state==='play'){const chainX=Math.max(8,W-164);panel(chainX,54,96,34);text('CHAIN x'+combo,chainX+48,77,14,'#ffd23f');}
   const done=level?Math.min(1,Math.max(0,(drone.x-100)/(goal-100))):0, bx=104, bw2=W-bx-8;
   panel(bx,14,bw2,36);
   if(done) box(bx+7,21,(bw2-14)*done,22,'#e69a16');
