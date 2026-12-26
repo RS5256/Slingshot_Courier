@@ -2,54 +2,70 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Slingshot Courier</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Nunito:wght@700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+25&display=swap">
 <style>
-:root{--ink:#1a1020;--gold:#ffc12e;--paper:#f4e4c1}
-html,body{margin:0;height:100%;overflow:hidden;background:#3a2d63;color:#fff6e3;user-select:none;-webkit-user-select:none}
-body,button{font-family:Nunito,system-ui,sans-serif;font-weight:700}
+:root{--bg:#2c2350;--panel:#1d1836;--alt:#453a73;--ink:#fff6e3;--dim:#b9aee0;--gold:#ffc44d;--dark:#2a1a12;--paper:#f3e8cf;--stamp:#b73a2b;--board:#c9a06c;
+  --notch:polygon(6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px),0 6px,6px 6px);
+  --label:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);user-select:none;-webkit-user-select:none}
+body,button{font-family:"Jersey 25",monospace;font-weight:400;letter-spacing:.02em}
+b,h1,h2,h3{font-weight:400}
+[hidden]{display:none!important}
 canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
-#ui{position:fixed;inset:0;display:flex;flex-direction:column;background:#3a2d63;text-align:center}
-#box{flex:1;overflow:auto;display:flex;padding:calc(12px + env(safe-area-inset-top,0px)) 0 calc(12px + env(safe-area-inset-bottom,0px))}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);text-align:center}
+#box{flex:1;overflow:auto;display:flex;padding:calc(14px + env(safe-area-inset-top,0px)) 0 calc(14px + env(safe-area-inset-bottom,0px))}
 #nav{display:none}
-.wrap{margin:0 auto;width:min(360px,92vw)}
-h1,h2,.big,.go,.blue,.tile b,.logo{font-family:"Jersey 10",monospace;font-weight:400}
-h1,h2{color:var(--gold);text-shadow:2px 0 var(--ink),-2px 0 var(--ink),0 -2px var(--ink),0 2px var(--ink),0 5px var(--ink);margin:10px 0}
-h1{font-size:46px;line-height:1}h2{font-size:42px;flex:1}h3{font-size:14px;text-align:left;margin:16px 0 4px;text-transform:uppercase;opacity:.8}
-p{line-height:1.5}small{display:block;font-size:13px;line-height:1.4;opacity:.85}.gold{color:#ffd21f}
-button{width:100%;min-height:48px;padding:12px;margin:6px 0;font-size:16px;color:#3b241c;background:var(--gold);border:4px solid var(--ink);border-radius:16px;box-shadow:inset 0 -6px #0003,0 4px #10131c}
-button:active{transform:translateY(4px);box-shadow:inset 0 -3px #0003}button:disabled{opacity:.5}button *{pointer-events:none}
-.big{font-size:42px;line-height:1;min-height:76px}.go{background:#4fae57;color:#0f2a15;font-size:28px}.blue{background:#46729f;color:#fff;font-size:28px}
-button.alt,button.row,.card{background:#2b3245;color:#fff6e3}
-button.danger{background:#2b3245;color:#ff8d8d}
-.row{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
-.row i{font-style:normal;font-size:13px;padding:6px 10px;border-radius:10px;background:#171b27}.row i.yes{background:#4fe06a;color:#0f2a15}
-.bar,.head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.bar>span,.bar{font-size:15px}
-.bar>span{flex:1;background:#171b27;border:4px solid var(--ink);border-radius:10px;padding:9px 12px;text-align:left}
-.bar>button{width:52px;margin:0;padding:0;background:#171b27;color:#fff6e3;font-size:22px;border-radius:10px}
-button.back{width:52px;font-size:24px;background:#171b27;color:#fff}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}.grid button{margin:0}
-.grid.three{grid-template-columns:repeat(3,1fr);gap:8px}
-.tile{background:#2b3245;color:#fff6e3}.tile b{display:block;font-size:42px;line-height:1}.tile.on{border-color:#fff6e3}
-.tile em{display:block;width:36px;height:36px;border:3px solid var(--ink);border-radius:8px;margin:0 auto 6px}
-.tile.done{background:#c98b4e;color:#2e1a12}.tile.next{background:var(--gold);color:#2e1a12;border-color:#fff3df}
-.tabs{display:flex;gap:6px;margin:8px 0}.tabs button{font-size:12px;padding:8px 2px;background:#171b27;color:#fff}.tabs button.on{background:var(--gold);color:#3b241c}
-.card{border:4px solid var(--ink);border-radius:12px;padding:12px;margin:10px 0;text-align:left;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
-.meter{width:100%;height:10px;border-radius:6px;background:#171b27;overflow:hidden}.meter div{height:100%;background:#4fe06a}
-.note,button.note{background:var(--paper);color:#4a2e22;border-radius:10px;font-size:13px;text-align:left;display:flex;justify-content:space-between;gap:10px;padding:12px 14px}
+.wrap{margin:0 auto;width:min(354px,91vw)}
+svg{vertical-align:middle;shape-rendering:crispEdges;fill:currentColor;flex:none}
+h1,h2{color:var(--gold);text-shadow:0 4px var(--panel);margin:12px 0;line-height:1}
+h1{font-size:54px}h2{font-size:40px;flex:1}h3{font-size:20px;text-align:left;margin:18px 0 4px;color:var(--dim)}
+p{font-size:20px;line-height:1.3;margin:12px 0}small{display:block;font-size:17px;line-height:1.2;opacity:.8}
+.gold{color:var(--gold)}.green{color:#5fe08a}.red{color:#ff8d8d}
+button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:54px;padding:8px 14px;margin:8px 0;font-size:24px;line-height:1.1;color:var(--ink);background:var(--alt);border:0;clip-path:var(--notch);text-transform:uppercase}
+button:active{filter:brightness(1.2);transform:translateY(2px)}button:disabled{opacity:.6}button *{pointer-events:none}
+.big{min-height:72px;font-size:36px;background:var(--gold);color:var(--dark)}
+button.danger{color:#ff9d9d;background:var(--panel)}
+.row{justify-content:space-between;text-align:left;text-transform:none}
+.row i{font-style:normal;font-size:19px;padding:4px 12px;background:var(--panel);clip-path:var(--notch)}.row i.yes{background:var(--gold);color:var(--dark)}
+.head{display:flex;align-items:center;gap:10px}
+button.back{width:52px;margin:0;padding:0;background:var(--panel)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:23px;text-transform:uppercase}
+.bar>span{display:flex;align-items:center;gap:8px}
+.bar>button{width:52px;min-height:44px;margin:0;padding:0;background:none}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.grid button{margin:0}
+.tile{flex-direction:column;gap:5px;min-height:112px;background:var(--panel)}.tile b{display:block;font-size:40px;line-height:1}
+.tile em{width:36px;height:36px;clip-path:var(--notch)}
+.tile.on{box-shadow:inset 0 0 0 4px var(--gold)}
+.tile.done{background:var(--board);color:var(--dark)}.tile.next{background:var(--gold);color:var(--dark)}
+.stars{display:flex;justify-content:center;gap:3px}.huge .stars{gap:14px}
+.pips{display:inline-flex;gap:4px;margin-left:8px}.pips u{width:9px;height:9px;background:#0005}.pips u.yes{background:var(--gold)}
+.tabs{display:flex;gap:6px;margin:10px 0}.tabs button{font-size:19px;padding:6px 2px;margin:0;min-height:44px;background:var(--panel)}.tabs button.on{background:var(--gold);color:var(--dark)}
+/* shipping labels: every block of information */
+.panel,.card,button.note{background:var(--paper);color:var(--dark);clip-path:var(--label);font-size:21px}
+.panel{padding:12px 18px;margin:12px 0;text-align:left}.panel.mid{text-align:center}
+.panel p{display:flex;justify-content:space-between;gap:10px;margin:6px 0;font-size:21px}
+.panel p.total{border-top:2px dashed #7a5c40;padding-top:9px;font-size:30px}
+.panel .gold,.card .gold{color:var(--dark)}.panel .green{color:#1f7a43}.panel .red,.card .red,.total .green{color:var(--stamp)}.panel p.total .green{color:var(--stamp)}
+.card{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:12px 16px;margin:10px 0;text-align:left}
+.card small{color:#6b4f36;opacity:1}
+.meter{width:100%;height:8px;background:#d8c49c;overflow:hidden}.meter div{height:100%;background:var(--stamp)}
+button.note{justify-content:space-between;text-align:left;text-transform:none}
+div.note{justify-content:flex-start}
+.huge{font-size:62px;line-height:1;margin:14px 0;color:var(--gold);text-shadow:0 5px var(--panel)}
+.panel .huge{color:var(--dark);text-shadow:none;margin:8px 0;font-size:52px}
 #ui.home{background:none}
 .home .wrap{width:100%;display:flex;flex-direction:column;min-height:100%}
 .home #box{padding:0}
-.logo{color:var(--gold);font-size:clamp(52px,19vw,76px);line-height:.85;margin-top:14px;transform:rotate(-4deg);text-shadow:3px 0 var(--ink),-3px 0 var(--ink),0 3px var(--ink),0 -3px var(--ink),0 7px var(--ink)}
-.logo span{display:block;width:max-content;margin:14px auto 0;padding:2px 24px 8px;font-size:.6em;color:#fff6e3;background:#b8332f;border:4px solid var(--ink);box-shadow:inset 0 0 0 3px #fff3df;text-shadow:3px 3px var(--ink)}
-.low{margin-top:auto;background:#2b3245;border-top:6px solid #66718a;padding:8px 16px calc(10px + env(safe-area-inset-bottom,0px))}
-#ui.paused{background:rgba(10,8,30,.65)}
-.paused .wrap{margin:auto;background:#2b3245;border:5px solid var(--ink);border-radius:18px;padding:6px 16px 12px;width:min(310px,84vw)}
-.paused .card{margin:6px 0;padding:8px;background:#171b27}
-#pause{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:52px;height:50px;min-height:0;margin:0;padding:0;font-size:18px;font-weight:900}
+.logo{margin-top:calc(22px + env(safe-area-inset-top,0px));font-size:clamp(50px,17vw,66px);line-height:1;color:var(--gold);text-shadow:0 5px var(--panel)}
+.logo span{display:block;width:max-content;margin:8px auto 0;padding:4px 22px 6px 30px;font-size:.5em;letter-spacing:.42em;color:var(--stamp);background:var(--paper);clip-path:var(--label);text-shadow:none}
+.low{margin-top:auto;background:var(--bg);padding:12px 18px calc(12px + env(safe-area-inset-bottom,0px))}
+#ui.paused{background:rgba(12,9,32,.7)}
+.paused .wrap{margin:auto;background:var(--bg);clip-path:var(--notch);padding:6px 18px 12px;width:min(300px,82vw)}
+.paused .card{margin:6px 0;padding:8px 14px}
+#pause{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top,0px));width:50px;height:48px;min-height:0;margin:0;padding:0;background:var(--panel)}
 </style></head><body>
 <canvas id="c"></canvas>
-<button id="pause" class="alt" aria-label="Pause">II</button>
+<button id="pause" class="alt" aria-label="Pause"><svg width="18" height="20" viewBox="0 0 18 20"><rect width="6" height="20"/><rect x="12" width="6" height="20"/></svg></button>
 <div id="ui"><div id="box"></div><nav id="nav"></nav></div>
 <script>
 const $=id=>document.getElementById(id), cv=$('c'), main=cv.getContext('2d',{alpha:false});
@@ -71,7 +87,7 @@ function path(c,x,y,w,h,rad){
   c.arcTo(x,y+h,x,y,rad);c.arcTo(x,y,x+w,y,rad);c.closePath();
 }
 const SHOP={
-  drone:[['Sunny','#ffd23f',0],['Cherry','#ff5d5d',1000],['Mint','#7dffb0',2000],['Ghost','#eef0ff',4500],['Bubblegum','#ff8fd0',6000],['Midnight','#4356c9',9000],['Stealth','#6b7a99',0,4],['Legend','#ff9d00',0,5]],
+  drone:[['Sunny','#ffd23f',0],['Cherry','#ff5d5d',1000],['Mint','#7dffb0',2000],['Ghost','#eef0ff',4500],['Bubblegum','#ff8fd0',6000],['Midnight','#4356c9',9000],['Stealth','#6b7a99',0,4],['Legend','#ff9d00',0,5],['Royal','#b88cff',0]],
   pack:[['Cardboard','#d99a5b',0],['Gift','#ff4f8b',1500],['Ice box','#7fd6ff',2500],['Gold','#ffc400',7500],['Jade','#3fbf8f',5000],['Crimson','#c92a45',10000],['Royal','#9b5cff',0,3]],
   rope:[['Teal','#3ff0d0',0],['Hot pink','#ff7ad9',750],['Lime','#c6ff3d',1750],['White','#ffffff',3000],['Violet','#b37bff',4000],['Sunbeam','#ffe14d',7000],['Sky','#5ab8ff',0,1]]
 };
@@ -86,6 +102,25 @@ for(const k in SHOP){
   if(!SHOP[k].some(i=>i[0]===save[k]&&save.owned.includes(i[0]))) save[k]=SHOP[k][0][0];
 }
 const store=()=>{try{localStorage.setItem('courier2',JSON.stringify(save));}catch(e){}};
+save.rebirth=Math.max(0,Math.floor(save.rebirth)||0);
+if(!save.daily||typeof save.daily!=='object') save.daily={};
+/* ---------- daily run ---------- */
+const DAILY_GOALS=[[500,100],[1500,200],[3000,400]];          // metres, pay
+let daily=false, worldRnd=Math.random, gustRnd=Math.random;
+const dayKey=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+function seeded(text){                        // same text gives the same city
+  let a=2166136261;for(const c of text) a=Math.imul(a^c.charCodeAt(0),16777619);
+  return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296;};
+}
+function today(key=dayKey()){
+  if(save.daily.date!==key) save.daily={date:key,best:0,paid:0};
+  return save.daily;
+}
+const dailyCargo=key=>SPECIALS[Math.floor(seeded(key+'cargo')()*SPECIALS.length)];
+let runKey='';
+const rebirthPay=()=>1+.25*save.rebirth;
+const canRebirth=()=>save.stars[LEVELS]>0;
+
 /* ---------- ranks and upgrades ---------- */
 const RANKS=[['Rookie',0],['Runner',5],['Courier',12],['Express',22],['Ace',35],['Legend',50]]; // missions needed
 const rank=()=>RANKS.filter(k=>save.done>=k[1]).length-1;
@@ -142,7 +177,7 @@ if(!save.badges||typeof save.badges!=='object') save.badges={};
 function award(id){
   if(save.badges[id]) return;
   save.badges[id]=true;save.cash+=BADGES[id][2];store();
-  pops.push({x:drone.x,y:drone.y-100,t:2,msg:'★ '+BADGES[id][0]+' +$'+BADGES[id][2]});beep(1180,.35);
+  pops.push({x:drone.x,y:drone.y-100,t:2,msg:BADGES[id][0]+' +$'+BADGES[id][2]});beep(1180,.35);
 }
 const color=k=>SHOP[k].find(i=>i[0]===save[k])[1];
 
@@ -229,32 +264,38 @@ function reset(){
   hearts=3;tips=0;hurtT=0;combo=0;waiting=true;
   goal=level?1600+Math.min(level,8)*900+Math.max(0,level-8)*250:Infinity;      // level 0 = infinite mode
   // levels 3+ rotate the specials; Infinite uses them only if switched on
-  kind=level?cargoFor(level):(!level&&save.special&&state!=='menu')?SPECIALS[Math.floor(Math.random()*Math.min(3,rank()+1))]:'box';
+  kind=daily?dailyCargo(runKey):level?cargoFor(level):(!level&&save.special&&state!=='menu')?SPECIALS[Math.floor(Math.random()*Math.min(3,rank()+1))]:'box';
   cond=100;tugIn=3;coins=[];heal=null;healAt=0;gusts=[];nextGust=1500;theme=level?Math.floor((level-1)/2)%4:0;shield=save.up.shield>0;
+  worldRnd=daily?seeded(runKey+'city'):Math.random;gustRnd=daily?seeded(runKey+'wind'):Math.random;
+  if(daily) clock=0;
+  tally={coins:0,close:0,calls:0,smash:0};
   spawn();
 }
+let tally;
 function spawn(){
-  const hard=level?(level<=8?level:Math.min(8.5,5+(level-9)*.25)):Math.min(10,1+nextX/3000);
+  const hardAt=x=>level?(level<=8?level:Math.min(8.5,5+(level-9)*.25)):Math.min(10,1+x/3000);
   while(nextGust<camX+W+500&&nextGust<goal-400){       // wind from level 6
-    if((level||Math.min(10,1+nextGust/3000))>=6) gusts.push({x:nextGust,w:350,up:Math.random()<.5});
-    nextGust+=1500+Math.random()*600;
+    if((level||Math.min(10,1+nextGust/3000))>=6) gusts.push({x:nextGust,w:350,up:gustRnd()<.5});
+    nextGust+=1500+gustRnd()*600;
   }
   gusts=gusts.filter(u=>u.x+u.w>camX-300);
   while(nextX<camX+W+500 && nextX<goal+400){
-    anchors.push({x:nextX,y:90+Math.random()*120});
-    if(nextX>500 && nextX<goal-200 && Math.random()<(level===1?.18:.3+hard*.06)){
-      const y=420+Math.random()*150;
-      signs.push({x:nextX+100,y,base:y,w:36,h:90,move:hard>=4&&Math.random()<.4,swing:hard>=5&&Math.random()<.35,baseX:nextX+100,near:false,hit:false});
+    const hard=hardAt(nextX);                    // by position, so the daily city always matches
+    anchors.push({x:nextX,y:90+worldRnd()*120});
+    if(nextX>500 && nextX<goal-200 && worldRnd()<(level===1?.18:.3+hard*.06)){
+      const y=420+worldRnd()*150;
+      signs.push({x:nextX+100,y,base:y,w:36,h:90,move:hard>=4&&worldRnd()<.4,swing:hard>=5&&worldRnd()<.35,baseX:nextX+100,near:false,hit:false});
     }
-    if(nextX>400&&nextX<goal-200&&Math.random()<.45){      // coin arc, kept above the signs
-      const y=260+Math.random()*80;
+    if(nextX>400&&nextX<goal-200&&worldRnd()<.45){      // coin arc, kept above the signs
+      const y=260+worldRnd()*80;
       for(let i=0;i<5;i++) coins.push({x:nextX+30+i*30,y:y+Math.sin(i*Math.PI/4)*45});
     }
-    nextX+=level===1?180+Math.random()*30:200+hard*6+Math.random()*60;
+    nextX+=level===1?180+worldRnd()*30:200+hard*6+worldRnd()*60;
   }
   anchors=anchors.filter(a=>a.x>camX-300); signs=signs.filter(s=>s.x>camX-300);
 }
-function start(l){level=l;state='play';reset();hide();}
+function start(l,isDaily=false){level=l;daily=isDaily;if(daily){runKey=dayKey();today(runKey);}state='play';reset();hide();}
+const restart=()=>start(level,daily&&runKey===dayKey());
 
 /* ---------- input ---------- */
 let holding=false, look=0, furthest=100, fast=false;
@@ -341,18 +382,19 @@ function step(){
   coins=coins.filter(c=>{
     if(c.x<camX-100) return false;
     if(Math.hypot(c.x-drone.x,c.y-drone.y)>30&&Math.hypot(c.x-pack.x,c.y-pack.y)>22) return true;
-    tips+=3;beep(1050,.06);return false;
+    tips+=3;tally.coins+=3;beep(1050,.06);return false;
   });
 
   // The ground is instant death
   if(pack.y+CARGO[kind].shape.hh>H-30||drone.y+DRONE.hh>H-30){hearts=0;beep(90,.4);return end(false);}
 
+  const spd=level?1+.2*Math.min(3,save.rebirth):1;           // rebirth: livelier signs
   for(const s of signs){
-    if(s.swing) s.x=s.baseX+Math.sin(clock*1.8+s.baseX)*50;
-    else if(s.move) s.y=s.base+Math.sin(clock*2+s.x)*45;
+    if(s.swing) s.x=s.baseX+Math.sin(clock*1.8*spd+s.baseX)*50;
+    else if(s.move) s.y=s.base+Math.sin(clock*2*spd+s.x)*45;
     if(s.broken) continue;
     if(kind==='ball'&&!s.hit&&gapTo(pack,CARGO.ball.shape,s)<=0&&gapTo(drone,DRONE,s)>0){
-      s.broken=true;shake=8;tips+=10;beep(200,.2);
+      s.broken=true;shake=8;tips+=10;tally.smash+=10;beep(200,.2);
       pops.push({x:s.x,y:s.y-15,t:1,msg:'Smash! +$10'});continue;
     }
     const gp=Math.min(gapTo(pack,CARGO[kind].shape,s),gapTo(drone,DRONE,s));
@@ -368,7 +410,7 @@ function step(){
       }
       s.near=true;
     }else if(!s.near&&gp<30&&pack.x>s.x+s.w){
-      s.near=true; slow=.7; const bonus=(5+2*save.up.bonus)*Math.min(++combo,5); tips+=bonus; beep(600+combo*80,.12);
+      s.near=true; slow=.7; const bonus=(5+2*save.up.bonus)*Math.min(++combo,5); tips+=bonus;tally.close+=bonus;tally.calls++; beep(600+combo*80,.12);
       pops.push({x:s.x,y:s.y-15,t:1,msg:'Close! +$'+bonus});progress('skim');save.rec.skims++;save.rec.combo=Math.max(save.rec.combo,combo);if(combo>=5) award('combo');if(combo===3) progress('streak');
     }
   }
@@ -378,12 +420,20 @@ function step(){
   camX+=(drone.x-W*(.3-look*.008)-camX)*.12;      // faster = see further ahead
   if(!level){const m=Math.floor((drone.x-100)/10);save.rec.dist=Math.max(save.rec.dist,m);if(m>=1000) award('far');
     theme=Math.floor(Math.max(0,m)/500)%4;}
+  if(daily){
+    const D=today(runKey), m=Math.floor((drone.x-100)/10);
+    D.best=Math.max(D.best,m);
+    while(D.paid<DAILY_GOALS.length&&m>=DAILY_GOALS[D.paid][0]){
+      const pay=DAILY_GOALS[D.paid++][1];save.cash+=pay;store();beep(990,.3);
+      pops.push({x:drone.x,y:drone.y-70,t:1.8,msg:'Daily goal! +$'+pay});
+    }
+  }
   if(drone.x>furthest){progress('meters',(drone.x-furthest)/10);if(!level) progress('endless',(drone.x-furthest)/10);furthest=drone.x;}
   spawn();
   if(drone.x>=goal){progress('deliver');if(hearts===3) progress('perfect');end(true);}
 }
 
-function bank(){const n=Math.floor(tips*payout());save.rec.cash=Math.max(save.rec.cash,n);if(n) progress('earn',n);save.cash+=n;if(!level)save.best=Math.max(save.best,n);tips=0;store();return n;}
+function bank(){const n=Math.floor(tips*payout()*rebirthPay());save.rec.cash=Math.max(save.rec.cash,n);if(n) progress('earn',n);save.cash+=n;if(!level)save.best=Math.max(save.best,n);tips=0;store();return n;}
 function end(won){
   state='over';hook=null;
   if(won){save.rec.deliveries++;award('first');
@@ -391,17 +441,57 @@ function end(won){
     if(kind==='fragile'&&cond>=90) award('gentle');
     if(level===LEVELS) award('legend');
     save.stars[level]=Math.max(save.stars[level]||0,hearts);tips+=50*level+20*hearts;save.unlocked=Math.max(save.unlocked,Math.min(LEVELS,level+1));beep(880,.4);}
-  const note=kind==='box'?'':` ${CARGO[kind].name}${kind==='fragile'?' at '+Math.round(cond)+'%':''}: x${payout().toFixed(1)} pay.`;
+  const fee=won?50*level+20*hearts:0, base=Math.floor(tips), withCargo=Math.floor(tips*payout());
+  const fly=base-fee-tally.coins-tally.close-tally.smash, metres=Math.max(0,Math.floor((drone.x-100)/10));
   const earned=bank();
+  const run={won,fee,fly,metres,earned,cargo:withCargo-base,boost:earned-withCargo,hearts,tally:{...tally}};
   if(!won){                                   // package bursts apart
     shake=20;
     for(let i=0;i<30;i++) bits.push({x:pack.x,y:Math.min(pack.y,H-45),vx:Math.random()*10-5,vy:-Math.random()*9,c:i%3?cargoColor():'#fff1c9'});
   }
   $('pause').hidden=true;
-  setTimeout(()=>menu(won?'Delivered! '+'★'.repeat(hearts):'Package destroyed',[
-    ...(won&&level<LEVELS?[['Next level',()=>start(level+1)]]:[]),
-    ['Play again',()=>start(level)],['Main menu',home,1]
-  ],`Earned $${earned}.${note} Bank $${save.cash}.`+(level?'':` Best run $${save.best}.`)+' '+nextUnlock()),won?0:900);
+  setTimeout(()=>results(run),won?0:900);
+}
+function results(run){
+  const row=(a,b,c='gold')=>b?`<p><span>${a}</span><span class="${c}">${b<0?'-':''}$${Math.abs(b)}</span></p>`:'';
+  const m=save.missions[0], next=run.won&&level<LEVELS;
+  screen('results',()=>`<h1 class="${run.won?'cheer':''}">${run.won?'DELIVERED!':'PACKAGE DESTROYED'}</h1>`
+    +`<p>${level?'Level '+level:daily?'Daily run':'Infinite run'} · ${CARGO[kind].name}</p>`
+    +`<div class="huge">${level?starRow(run.won?run.hearts:0,6):run.metres+' m'}</div>`
+    +'<div class="panel">'+row('Delivery pay',run.fee)+row('Flying',run.fly)+row('Coins grabbed',run.tally.coins)
+    +row('Close calls × '+run.tally.calls,run.tally.close)+row('Signs smashed',run.tally.smash)+row('Cargo bonus',run.cargo,run.cargo<0?'red':'gold')
+    +row('Rebirth bonus',run.boost)+`<p class="total"><span>TOTAL</span><span class="green">$${run.earned}</span></p></div>`
+    +btn(`<span>${GOALS[m.type][0].replace('#',m.need)}</span><span>${Math.floor(m.have)}/${m.need}</span>`,missions,'note')
+    +btn(ico('play',4)+(next?'NEXT LEVEL':'PLAY AGAIN'),next?()=>start(level+1):restart,'big')
+    +'<div class="grid">'+(next?btn('REPLAY',restart,'blue'):daily?btn('DAILY',dailyRun,'blue'):btn('WORKSHOP',()=>shop('upgrades'),'blue'))+btn('HOME',home,'alt')+'</div>'
+    +(run.won&&level===LEVELS?btn(ico('star')+'REBIRTH',rebirth):'')
+    +`<p><small>${nextUnlock()}</small></p>`);
+}
+function rebirth(){
+  const n=save.rebirth+1;
+  screen('rebirth',()=>header('REBIRTH')+`<div class="huge">${ico('star',6)} ${n}</div>`
+    +`<div class="panel"><p class="green">YOU GET</p><p><span>Pay on every run</span><span>+${25*n}% total</span></p><p><span>Royal drone color</span><span>${n>1?'Kept':'New'}</span></p><p><span>Rank badge</span><span>${n}</span></p></div>`
+    +`<div class="panel"><p class="red">WHAT CHANGES</p><p><span>Levels and stars</span><span>Back to 1</span></p><p><span>Level signs</span><span>${n>3?'Same speed':'Move faster'}</span></p></div>`
+    +'<div class="panel paper">You keep your cash, skins, upgrades and records.</div>'
+    +btn(canRebirth()?'REBIRTH':'BEAT LEVEL '+LEVELS+' FIRST',()=>{
+      save.rebirth++;save.unlocked=1;save.stars={};world=0;
+      if(!save.owned.includes('Royal')) save.owned.push('Royal');
+      save.drone='Royal';store();beep(660,.15);beep(990,.3);home();
+    },'big',!canRebirth()));
+}
+function dailyRun(){
+  state='menu';
+  const D=today(), key=D.date, date=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+  screen('daily',()=>header('DAILY RUN')+`<p><b>${date}</b></p>`
+    +`<div class="panel mid">TODAY'S CARGO<div class="huge">${CARGO[dailyCargo(key)].name}</div>Same city for everyone, new one tomorrow</div>`
+    +`<div class="panel mid"><div class="huge">${D.best}M</div>Your best today</div>`
+    +'<div class="panel">'+DAILY_GOALS.map(([m,pay],i)=>`<p><span>Fly ${m}m</span><span class="${i<D.paid?'green':'gold'}">${i<D.paid?ico('check',2)+' ':''}$${pay}</span></p>`).join('')+'</div>'
+    +btn(ico('play',4)+'FLY TODAY',()=>start(0,true),'big')
+    +btn('SHARE MY SCORE',()=>share(`I flew ${today().best}m in today's Slingshot Courier daily run. Beat that! https://rs5256.github.io/Slingshot_Courier/`),'blue',!D.best));
+}
+function share(text){
+  if(navigator.share) navigator.share({text}).catch(()=>{});
+  else if(navigator.clipboard) navigator.clipboard.writeText(text).then(()=>menu('Copied!',[['Back',dailyRun]],'Paste it to a friend.')).catch(()=>{});
 }
 
 /* ---------- menus ---------- */
@@ -417,28 +507,40 @@ function screen(id,build,nav=''){
   $('box').scrollTop=id===shown?top:0;shown=id;
 }
 $('ui').onclick=e=>{const t=e.target.closest('[data-i]');if(t&&!t.disabled){beep(520,.06);acts[t.dataset.i]();}};
-const wallet=(gear='')=>`<div class="bar"><span>★ ${RANKS[rank()][0]}</span><span class="gold">● ${save.cash}</span>${gear}</div>`;
-const header=(title,back=home)=>`<div class="head">${btn('‹',back,'back')}<h2>${title}</h2></div>`;
+const ICONS={
+  coin:['.####.','######','##..##','##..##','######','.####.'],
+  star:['....#....','...###...','#########','.#######.','..#####..','..##.##..','.##...##.'],
+  gear:['...##...','.######.','.##..##.','##....##','##....##','.##..##.','.######.','...##...'],
+  play:['#...','##..','###.','####','###.','##..','#...'],
+  back:['..##','.##.','##..','##..','.##.','..##'],
+  check:['.....#','....##','#..##.','####..','.##...']};
+function ico(name,px=3,dim=false){
+  const rows=ICONS[name], w=rows[0].length;
+  const dots=rows.map((l,y)=>[...l].map((c,x)=>c==='#'?`<rect x="${x}" y="${y}" width="1" height="1"/>`:'').join('')).join('');
+  return `<svg width="${w*px}" height="${rows.length*px}" viewBox="0 0 ${w} ${rows.length}" ${dim?'opacity=".28"':''} aria-hidden="true">${dots}</svg>`;
+}
+const starRow=(n,px)=>'<span class="stars">'+[0,1,2].map(i=>ico('star',px,i>=n)).join('')+'</span>';
+const wallet=(gear='')=>`<div class="bar"><span>${RANKS[rank()][0]}${save.rebirth?' · R'+save.rebirth:''}</span><span class="gold">${ico('coin')}${save.cash}</span>${gear}</div>`;
+const header=(title,back=home)=>`<div class="head">${btn(ico('back',4),back,'back')}<h2>${title}</h2></div>`;
 const toggle=(name,info,on,fn)=>btn(`<span>${name}<small>${info}</small></span><i class="${on?'yes':''}">${on?'ON':'OFF'}</i>`,fn,'row');
 // generic dialog for results, pause and confirmations
 function menu(title,items,note=''){
   screen(title,()=>`<h1>${title}</h1><p>${note}</p>`+items.map(([l,fn,alt,off])=>btn(l,fn,alt?'alt':'',off)).join(''));
 }
 function home(){
-  state='menu';level=0;reset();theme=0;
+  state='menu';level=0;daily=false;reset();theme=0;
   const m=save.missions[0];
   screen('home',()=>'<div class="logo">SLINGSHOT<span>COURIER</span></div><div class="low">'
-    +wallet(btn('⚙',()=>settings(home)))
-    +btn(`▶ PLAY LEVEL ${save.unlocked}`,()=>start(save.unlocked),'big')
-    +'<div class="grid">'+btn('INFINITE',()=>start(0),'go')+btn('WORKSHOP',()=>shop('upgrades'),'blue')+'</div>'
-    +btn('Level map',levels,'alt')
-    +btn(`<span>MISSION: ${GOALS[m.type][0].replace('#',m.need)}</span><span>${Math.floor(m.have)}/${m.need} ›</span>`,missions,'note')+'</div>');
+    +wallet(btn(ico('gear'),()=>settings(home)))
+    +(canRebirth()?btn(ico('star')+'REBIRTH',rebirth,'big'):btn(ico('play',4)+`PLAY LEVEL ${save.unlocked}`,()=>start(save.unlocked),'big'))
+    +'<div class="grid">'+btn('Infinite',()=>start(0))+btn('Daily run',dailyRun)+btn('Levels',levels)+btn('Workshop',()=>shop('upgrades'))+'</div>'
+    +btn(`<span>${GOALS[m.type][0].replace('#',m.need)}</span><span>${Math.floor(m.have)}/${m.need}</span>`,missions,'note')+'</div>');
 }
 let world=null;
 function levels(w){
   world=typeof w==='number'?w:(world??Math.floor((save.unlocked-1)/8));
   const tile=i=>{const locked=i>save.unlocked,got=save.stars[i]||0,next=i===save.unlocked&&!got;
-    return btn(`<b>${i}</b><div>${locked?'LOCKED':next?'PLAY':'★'.repeat(got)+'☆'.repeat(3-got)}</div><small>${CARGO[cargoFor(i)].name}</small>`,()=>start(i),'tile'+(next?' next':got?' done':''),locked);};
+    return btn(`<b>${i}</b><div>${locked?'LOCKED':next?'PLAY':starRow(got,2)}</div><small>${CARGO[cargoFor(i)].name}</small>`,()=>start(i),'tile'+(next?' next':got?' done':''),locked);};
   screen('levels'+world,()=>header('DELIVERY ROUTES')+'<div class="tabs">'+['DOWNTOWN','UPTOWN','SKYLINE'].map((n,k)=>btn(n,()=>levels(k),k===world?'on':'')).join('')+'</div>'
     +'<div class="grid">'+Array.from({length:8},(_,n)=>tile(world*8+n+1)).join('')+'</div>'
     +`<div class="card note">Next up: Level ${save.unlocked}, ${CARGO[cargoFor(save.unlocked)].name}</div>`);
@@ -451,7 +553,7 @@ function missions(to){
     const R=save.rec;
     return header('RECORDS')+tabs()+[['Longest flight',R.dist+' m'],['Best combo','x'+R.combo],['Most cash in a run','$'+R.cash],
       ['Deliveries',R.deliveries],['Perfect deliveries',R.perfect],['Close calls',R.skims]].map(([a,b])=>`<div class="card"><span>${a}</span><span class="gold">${b}</span></div>`).join('')
-      +'<h3>Achievements</h3>'+Object.entries(BADGES).map(([k,[n,what,pay]])=>`<div class="card"><span>${save.badges[k]?'★':'☆'} ${n}<small>${what}</small></span><span class="gold">${save.badges[k]?'Done':'$'+pay}</span></div>`).join('');
+      +'<h3>Achievements</h3>'+Object.entries(BADGES).map(([k,[n,what,pay]])=>`<div class="card"><span>${ico('star',2,!save.badges[k])} ${n}<small>${what}</small></span><span class="gold">${save.badges[k]?'Done':'$'+pay}</span></div>`).join('');
   },'missions');
   screen('missions',()=>header('MISSIONS')+tabs()+`<p>${rankText()}</p>`+save.missions.map(m=>
     `<div class="card"><span>${GOALS[m.type][0].replace('#',m.need)}</span><span class="gold">$${m.pay}</span>
@@ -466,10 +568,10 @@ function shop(to){
       .map(([k,l])=>btn(l,()=>shop(k),k===tab?'on':'')).join('')+'</div>';
     if(tab==='upgrades') return html+Object.entries(UPGRADES).map(([k,[name,what,prices]])=>{
       const lv=save.up[k],max=lv>=prices.length,price=prices[lv];
-      return btn(`<span>${name}<small>${what} · ${'●'.repeat(lv)+'○'.repeat(prices.length-lv)}</small></span><i>${max?'MAX':'$'+price}</i>`,
+      return btn(`<span>${name}<small>${what} · <span class="pips">${prices.map((_,i)=>`<u class="${i<lv?'yes':''}"></u>`).join('')}</span></small></span><i>${max?'MAX':'$'+price}</i>`,
         ()=>{save.cash-=price;save.up[k]++;store();shop();},'row',max||save.cash<price);
     }).join('');
-    return html+'<div class="grid">'+SHOP[tab].map(([name,col,price,need=0])=>{
+    return html+'<div class="grid">'+SHOP[tab].filter(i=>i[0]!=='Royal'||save.owned.includes('Royal')).map(([name,col,price,need=0])=>{
       const own=save.owned.includes(name),on=save[tab]===name,locked=rank()<need;
       return btn(`<em style="background:${col}"></em>${name}<small>${on?'Equipped':own?'Tap to equip':locked?RANKS[need][0]+' rank':need?'Free':'$'+price}</small>`,()=>{
         if(!own){save.cash-=price;save.owned.push(name);}save[tab]=name;store();shop();
@@ -486,15 +588,30 @@ function settings(back){
     +'<h3>Graphics</h3>'+toggle('High quality','Turn off if the game stutters',save.quality,flip('quality'))
     +'<h3>Help and data</h3>'+btn('How to play',()=>help(back),'alt')
     +btn('Reset shop and cash',()=>menu('Reset shop?',[
-      ['Yes, lock items and zero cash',()=>{Object.assign(save,{cash:0,owned:['Sunny','Cardboard','Teal'],drone:'Sunny',pack:'Cardboard',rope:'Teal'});store();settings(back);}],
-      ['Cancel',()=>settings(back),1]],'Upgrades, ranks, level unlocks and best run stay.'),'danger'),
+      ['Yes, lock items and zero cash',()=>{Object.assign(save,{cash:0,owned:['Sunny','Cardboard','Teal',...(save.rebirth?['Royal']:[])],drone:'Sunny',pack:'Cardboard',rope:'Teal'});store();settings(back);}],
+      ['Cancel',()=>settings(back),1]],'Upgrades, ranks, level unlocks and best run stay.'),'danger')
+    +btn('Erase all progress',()=>confirmErase(back),'danger'),
     );
+}
+function confirmErase(back){
+  screen('erase',()=>'<h1>ARE YOU SURE?</h1>'
+    +'<div class="panel paper">This permanently erases your cash, levels, stars, upgrades, skins, missions, records, achievements and rebirths. It cannot be undone.</div>'
+    +btn('NO',()=>settings(back),'big')
+    +btn('YES, ERASE EVERYTHING',eraseAll,'danger'));
+}
+function eraseAll(){                          // keeps only your sound, vibration and graphics choices
+  const {sound,vibe,quality}=save;
+  try{
+    localStorage.removeItem('courierBest');
+    localStorage.setItem('courier2',JSON.stringify({sound,vibe,quality}));
+  }catch(e){menu('Could not erase',[['Back',home]],'Your browser blocked saving.');return;}
+  location.reload();                          // start again from a clean save
 }
 function help(back){menu('How to play',[['Back',()=>settings(back)]],'Hold to hook, let go to fly. The white ring shows your next hook.<br><br>Let go while rising for a boost. Signs cost a heart, and the ground ends the run.');}
 function pauseMenu(){
   state='pause';hook=null;holding=false;
-  screen('Paused',()=>`<h1>PAUSED</h1><p>${level?'Level '+level:'Infinite run'} · $${Math.floor(tips)}</p>`
-    +btn('▶ RESUME',resume,'go big')+btn('Restart',()=>{bank();start(level);},'two')
+  screen('Paused',()=>`<h1>PAUSED</h1><p>${level?'Level '+level:daily?'Daily run':'Infinite run'} · $${Math.floor(tips)}</p>`
+    +btn(ico('play',4)+'RESUME',resume,'big')+btn('Restart',()=>{bank();restart();},'two')
     +btn('Settings',()=>settings(pauseMenu),'blue')+btn('Quit to home',()=>{bank();home();},'danger')
     +'<h3>Missions</h3>'+save.missions.map(m=>`<div class="card"><small>${GOALS[m.type][0].replace('#',m.need)}</small>
       <div class="meter"><div style="width:${Math.min(100,m.have/m.need*100)}%"></div></div></div>`).join(''));
@@ -502,7 +619,7 @@ function pauseMenu(){
 function resume(){state='play';waiting=true;hide();}
 $('pause').onclick=pauseMenu;
 function nextUnlock(){
-  const item=Object.values(SHOP).flat().filter(i=>!i[3]&&!save.owned.includes(i[0])).sort((a,b)=>a[2]-b[2])[0];
+  const item=Object.values(SHOP).flat().filter(i=>!i[3]&&i[2]>0&&!save.owned.includes(i[0])).sort((a,b)=>a[2]-b[2])[0];
   if(!item) return 'All shop items unlocked!';
   return save.cash>=item[2]?`You can afford ${item[0]} in the Shop!`:`$${item[2]-save.cash} more to unlock ${item[0]}.`;
 }
@@ -545,6 +662,7 @@ function droneArt(d){
   box(d.x-13,d.y-3,8,3,'#2b2430');
 }
 function panel(x,y,w,h){pill(x,y,w,h,6,'#23222e');pill(x+3,y+3,w-6,h-6,4,'#66718a');pill(x+6,y+6,w-12,h-12,3,'#2f3447');}
+function sprite(name,x,y,px,c){ICONS[name].forEach((row,j)=>{for(let i=0;i<row.length;i++) if(row[i]==='#') box(x+i*px,y+j*px,px,px,c);});}
 function heart(x,y,c){pill(x,y,10,10,4,c);pill(x+8,y,10,10,4,c);for(let j=0;j<10;j+=2) box(x+j,y+7+j,18-j*2,2,c);}
 const cargoColor=()=>kind==='ball'?'#4b5bd6':kind==='chicken'?'#fff':color('pack');
 function drawCargo(p){
@@ -582,9 +700,8 @@ function ring(x,y,r,c){g.fillStyle=c;for(let i=0;i<24;i++) g.fillRect(snap(x+Mat
 function text(t,x,y,s,c,al='center'){
   // words inside the world are saved and drawn later, so they stay sharp
   if(g===low){const m=g.getTransform();labels.push([t,(m.a*x+m.e)*U,(m.d*y+m.f)*U,s,c,al]);return;}
-  const big=s>=16;
-  g.textAlign=al;g.font=big?`${Math.round(s*1.35)}px "Jersey 10",monospace`:`900 ${s}px Nunito,sans-serif`;
-  g.lineJoin='round';g.lineWidth=big?6:4;g.strokeStyle='#1a1020';g.strokeText(t,x,y);
+  g.textAlign=al;g.font=`${Math.round(Math.max(16,s*1.2))}px "Jersey 25",monospace`;
+  g.fillStyle='#1d1836';g.fillText(t,x,y+2);g.fillText(t,x+1,y+1);
   g.fillStyle=c;g.fillText(t,x,y);
 }
 function draw(a){
@@ -680,15 +797,12 @@ function draw(a){
   g.restore();
   if(state==='menu') return;
   if(theme===3&&save.quality) for(let i=0;i<30;i++) dot((i*97+clock*20)%W,(i*53+clock*(40+i%5*8))%H,2,'#fff');
-  text(String(Math.max(0,Math.floor((drone.x-100)/10))).padStart(4,'0')+'M',14,44,30,'#fff','left');
-  if(state!=='over'){dot(23,61,8,'#1a1020');dot(23,61,5,'#ffd21f');text(String(Math.floor(tips)),36,68,18,'#ffd21f','left');}
-  for(let i=0;i<3;i++){heart(14+i*24,79,'#1a1020');heart(16+i*24,81,i<hearts?'#ff4d5e':'#6b6478');}
+  text(Math.max(0,Math.floor((drone.x-100)/10))+' m',14,42,30,'#fff6e3','left');
+  if(state!=='over'){sprite('coin',14,52,2.5,'#ffc44d');text(String(Math.floor(tips)),36,66,17,'#fff6e3','left');}
+  for(let i=0;i<3;i++) heart(14+i*24,77,i<hearts?'#ff4d5e':'#6b6478');
   const done=level?Math.min(1,Math.max(0,(drone.x-100)/(goal-100))):0, bx=Math.max(128,W*.4), bw2=W-bx-72;
-  if(level){
-    pill(bx,18,bw2,20,10,'#fff6e3');pill(bx+3,21,bw2-6,14,7,'#1a1020');
-    if(done>.02) pill(bx+3,21,(bw2-6)*done,14,7,'#4fe06a');
-  }
-  text(level?'LEVEL '+level:'INFINITE',bx+bw2/2,56,17,'#fff');
+  if(level){box(bx,22,bw2,10,'#1d1836');if(done>.02) box(bx+2,24,(bw2-4)*done,6,'#ffc44d');}
+  text(level?'LEVEL '+level:daily?'DAILY':'INFINITE',bx+bw2/2,52,16,'#fff6e3');
   if(state==='play'&&hook&&hook.t>.25&&drone.x-drone.px>3&&drone.y-drone.py<-1.5){
     const q=at(drone);g.globalAlpha=.8;
     for(let j=0;j<8;j+=2) box(q.x-j-2,q.y-44+j,j*2+4,2,'#fff3a0');
@@ -715,5 +829,5 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 home();requestAnimationFrame(loop);
-if(document.fonts) document.fonts.load('20px "Jersey 10"').catch(()=>{});
+if(document.fonts) document.fonts.load('20px "Jersey 25"').catch(()=>{});
 </script></body></html>
