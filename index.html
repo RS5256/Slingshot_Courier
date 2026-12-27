@@ -69,7 +69,19 @@ div.note{justify-content:flex-start}
 #skip{position:fixed;right:12px;top:calc(66px + env(safe-area-inset-top,0px));width:64px;min-height:44px;margin:0;padding:0;font-size:20px;background:var(--panel)}
 .quote b{display:block;font-size:26px}
 #notch{position:fixed;top:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden}
+/* studio card at launch: a stone is flung in and knocks the name into place. Tap to skip. */
+#intro{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);animation:introOut .35s 2.3s both}
+#intro b{font-size:clamp(64px,22vw,104px);line-height:1;color:var(--gold);text-shadow:0 6px var(--panel);animation:introName .45s .55s both}
+#intro span{margin-top:12px;padding:5px 20px 7px 26px;font-size:clamp(22px,7vw,32px);letter-spacing:.24em;color:var(--stamp);background:var(--paper);clip-path:var(--label);animation:introTag .3s 1.05s both}
+#intro i{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-60px 0 0 -13px;background:#b9aee0;box-shadow:inset -8px -8px #7d70ad;clip-path:var(--notch);animation:introX .6s linear both,introY .6s both}
+@keyframes introX{from{left:-10%}to{left:50%}}
+@keyframes introY{0%{transform:translateY(34vh) rotate(0);animation-timing-function:ease-out}60%{transform:translateY(-16vh) rotate(270deg);animation-timing-function:ease-in}99%{transform:none;opacity:1}100%{opacity:0}}
+@keyframes introName{0%{transform:scale(.2);opacity:0}45%{transform:scale(1.18) rotate(-3deg);opacity:1}70%{transform:scale(.95) rotate(2deg)}100%{transform:none}}
+@keyframes introTag{from{transform:translateY(-24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes introOut{from{opacity:1}to{opacity:0}}
+@media (prefers-reduced-motion:reduce){#intro b,#intro span{animation:none}#intro i{display:none}}
 </style></head><body>
+<div id="intro"><i></i><b>RSTONE</b><span>PRODUCTIONS</span></div>
 <div id="notch"></div>
 <canvas id="c"></canvas>
 <button id="pause" class="alt" aria-label="Pause"><svg width="18" height="20" viewBox="0 0 18 20"><rect width="6" height="20"/><rect x="12" width="6" height="20"/></svg></button>
@@ -1301,5 +1313,9 @@ function loop(now){
   requestAnimationFrame(loop);
 }
 home();requestAnimationFrame(loop);
+const intro=$('intro'), introDone=()=>intro.remove();
+intro.addEventListener('click',introDone);
+intro.addEventListener('animationend',e=>{if(e.target===intro) introDone();});
+setTimeout(introDone,4000);                   // never let it cover the game
 if(document.fonts) document.fonts.load('20px "Jersey 25"').catch(()=>{});
 </script></body></html>
