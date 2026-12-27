@@ -425,7 +425,7 @@ function spawn(){
   }
   anchors=anchors.filter(a=>a.x>camX-300); signs=signs.filter(s=>s.x>camX-300);
 }
-function start(l,isDaily=false,isTraining=false){level=l;daily=isDaily;training=isTraining;if(daily){runKey=dayKey();today(runKey);}state='play';reset();hide();ads.load();}
+function start(l,isDaily=false,isTraining=false){level=l;daily=isDaily;training=isTraining;if(daily){runKey=dayKey();today(runKey);}state='play';reset();hide();}
 const restart=()=>start(level,daily&&runKey===dayKey(),training);
 const train=()=>start(1,false,true);
 
@@ -652,7 +652,7 @@ const webAds={
 };
 // The game is mainly for children, so every player gets child-safe, non-personalized ads.
 const appAds={
-  allowed:false, answered:false, privacy:false, started:false, loading:false, loadedAt:0, shown:null, booting:null, request:null, status:'starting',
+  allowed:false, answered:false, privacy:false, started:false, loading:false, loadedAt:0, shown:null, closed:null, booting:null, request:null, status:'starting',
   // A step that never answers counts as failed, so nothing can wait forever.
   step(name,work,ms=20000){
     this.status=name;
@@ -663,7 +663,7 @@ const appAds={
   // Privacy question first (only shown where the law needs it), then fetch an ad in the background.
   async begin(){
     const A=phone.AdMob;
-    for(const e of ['onRewardedVideoAdDismissed','onRewardedVideoAdFailedToShow']) A.addListener(e,()=>this.load());
+    for(const e of ['onRewardedVideoAdDismissed','onRewardedVideoAdFailedToShow']) A.addListener(e,()=>{if(this.closed) this.closed();});
     A.addListener('onRewardedVideoAdShowed',()=>{if(this.shown) this.shown();});
     await this.askConsent();
     this.load();
@@ -705,17 +705,22 @@ const appAds={
       if(!this.started) await this.step('starting AdMob',this.boot(),60000);
       await this.step('loading ad',this.fetchAd(),45000);
       this.loadedAt=Date.now();this.status='ready';
-    }catch(e){this.loadedAt=0;}               // tried again when the next run starts
+    }catch(e){this.loadedAt=0;}               // tried again on the next menu or results screen
     this.loading=false;this.changed();
   },
-  changed(){if(shown==='results'&&state==='over'&&lastRun&&$('ui').style.display!=='none') results(lastRun);},  // swap "loading" for the real button
+  changed(){                                  // swap "loading" for the real button
+    if(state!=='over'||$('ui').style.display==='none') return;
+    if(shown==='results'&&lastRun) results(lastRun); else if(shown==='revive') reviveScreen();
+  },
   async show(){
     this.loadedAt=0;
     screen('ad',()=>'<h1>LOADING AD...</h1>');
     let timer;
     const stuck=new Promise(done=>{timer=setTimeout(()=>done('none'),10000);});
-    this.shown=()=>clearTimeout(timer);
-    const played=phone.AdMob.showRewardVideoAd({adId:AD_UNIT}).then(()=>'watched',e=>{
+    this.shown=()=>{clearTimeout(timer);screen('ad',()=>'<h1>WELCOME BACK!</h1>');};   // seen as the ad closes
+    // The reward can be earned while the ad is still on screen: carry on only once it has closed.
+    const closed=new Promise(done=>{this.closed=done;setTimeout(done,120000);});
+    const played=phone.AdMob.showRewardVideoAd({adId:AD_UNIT}).then(()=>closed).then(()=>new Promise(done=>setTimeout(done,400))).then(()=>'watched',e=>{
       if(e&&e.code==='REWARDED_AD_CANCELLED') return 'closed';
       this.status='showing ad failed: '+(e&&(e.message||e.code)||e);return 'none';});
     const how=await Promise.race([played,stuck]);
@@ -749,16 +754,17 @@ function offerRevive(){
 const giveUp=()=>{hide();end(false);};
 function reviveScreen(){
   screen('revive',()=>`<h1>KEEP FLYING?</h1><p>${Math.max(0,Math.floor((drone.x-100)/10))} m · $${Math.floor(tips)}</p>`
-    +btn('WATCH AD: +1 LIFE',reviveAd,'big')+btn('No thanks',giveUp,'alt'));
+    +(ads.ready()?btn('WATCH AD: +1 LIFE',reviveAd,'big'):ads.loading?btn('LOADING AD...',()=>{},'big',true):'<p><small>No ad available right now</small></p>')
+    +btn('No thanks',giveUp,'alt'));
 }
 async function reviveAd(){
   const how=await ads.show().catch(()=>'none');
-  if(how==='closed') return reviveScreen();
+  if(how==='closed'){ads.load();return reviveScreen();}
   if(how!=='watched') return giveUp();
   // back in the air where the crash happened, waiting for the player's next tap
   Object.assign(drone,body(drone.x,250,drone.x-6));Object.assign(pack,body(drone.x,305,drone.x-6));
   hearts=1;hurtT=2;combo=0;shake=0;trail=[];hook=null;holding=false;fast=false;waiting=true;
-  state='play';beep(990,.3);hide();ads.load();
+  state='play';beep(990,.3);hide();
 }
 async function doublePay(run){
   if(run.ad) return;                          // one ad per run, and no double taps
@@ -766,10 +772,11 @@ async function doublePay(run){
   const how=await ads.show().catch(()=>'none');
   if(how==='watched'){run.ad='paid';save.cash+=run.earned;store();beep(990,.3);}
   else run.ad=how==='none'?'none':'';         // closed early: they can still change their mind
-  results(run);
+  ads.load();results(run);
 }
+// Ads are fetched on menus and results only: fetching one mid-flight makes slower phones stutter.
 function results(run){
-  lastRun=run;
+  const first=run!==lastRun;lastRun=run;if(first) ads.load();
   const row=(a,b,c='gold')=>b?`<p><span>${a}</span><span class="${c}">${b<0?'-':''}$${money(Math.abs(b))}</span></p>`:'';
   const m=save.missions[0], next=run.won&&level<LEVELS, who=customer(), adPay=run.ad==='paid'?run.earned:0;
   if(training) return screen('results',()=>`<h1 class="cheer">YOU'RE HIRED!</h1><div class="panel mid quote"><b>${who[0]}</b>“${who[2]}”</div>`
