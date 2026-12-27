@@ -2,8 +2,8 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>Slingshot Courier</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+25&display=swap">
 <style>
+@font-face{font-family:"Jersey 25";src:url(fonts/jersey-25.woff2) format("woff2");font-display:swap}
 :root{--bg:#2c2350;--panel:#1d1836;--alt:#453a73;--ink:#fff6e3;--dim:#b9aee0;--gold:#ffc44d;--dark:#2a1a12;--paper:#f3e8cf;--stamp:#b73a2b;--board:#c9a06c;
   --notch:polygon(6px 0,calc(100% - 6px) 0,calc(100% - 6px) 6px,100% 6px,100% calc(100% - 6px),calc(100% - 6px) calc(100% - 6px),calc(100% - 6px) 100%,6px 100%,6px calc(100% - 6px),0 calc(100% - 6px),0 6px,6px 6px);
   --label:polygon(0 0,calc(100% - 14px) 0,100% 14px,100% 100%,14px 100%,0 calc(100% - 14px))}
@@ -68,7 +68,9 @@ div.note{justify-content:flex-start}
 #order small{color:var(--stamp);opacity:1;text-transform:uppercase}#order b{display:block;font-size:28px}
 #skip{position:fixed;right:12px;top:calc(66px + env(safe-area-inset-top,0px));width:64px;min-height:44px;margin:0;padding:0;font-size:20px;background:var(--panel)}
 .quote b{display:block;font-size:26px}
+#notch{position:fixed;top:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden}
 </style></head><body>
+<div id="notch"></div>
 <canvas id="c"></canvas>
 <button id="pause" class="alt" aria-label="Pause"><svg width="18" height="20" viewBox="0 0 18 20"><rect width="6" height="20"/><rect x="12" width="6" height="20"/></svg></button>
 <button id="skip" hidden>Skip</button>
@@ -190,13 +192,15 @@ function award(id){
 const color=k=>SHOP[k].find(i=>i[0]===save[k])[1];
 
 /* ---------- screen size and pre-drawn background ---------- */
-let W=400, scale=1;
+let W=400, scale=1, notch=0;                   // notch = room for the phone's camera, in game units
 function resize(){
   const d=save.quality?Math.min(devicePixelRatio||1,2):1;
   cv.width=innerWidth*d; cv.height=innerHeight*d;
   scale=cv.height/H; W=cv.width/scale;
+  notch=$('notch').offsetHeight*H/innerHeight;
 }
 addEventListener('resize',resize); resize();
+if(window.ResizeObserver) new ResizeObserver(resize).observe($('notch'));
 function layer(w,h,paint){const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'));return c;}
 function city(width,base,col,mortar,win){
   return layer(width*14/U,702/U,x=>{
@@ -453,6 +457,17 @@ addEventListener('keydown',e=>{
 addEventListener('keyup',e=>{if(e.code==='Space') release();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play') pauseMenu();});
 
+/* ---------- Android app ---------- */
+const phone=window.Capacitor&&Capacitor.isNativePlatform()?Capacitor.Plugins:null;  // null on the website
+function goBack(){                            // the phone's back button or gesture
+  if(state==='play') pauseMenu();
+  else if(state==='pause'){if(shown==='Paused') resume(); else pauseMenu();}
+  else if($('ui').style.display==='none'||shown==='ad') return;   // crash or delivery scene, or an ad
+  else if(shown==='home') phone.App.minimizeApp();
+  else home();
+}
+if(phone&&phone.App) phone.App.addListener('backButton',goBack);
+
 /* ---------- physics ---------- */
 function move(p,drag,grav=.35){const vx=(p.x-p.px)*drag,vy=(p.y-p.py)*drag;p.px=p.x;p.py=p.y;p.x+=vx;p.y+=vy+grav;}
 function step(){
@@ -667,6 +682,7 @@ function dailyRun(){
     +btn('SHARE MY SCORE',()=>share(`I flew ${today().best}m in today's Slingshot Courier daily run. Beat that! https://rs5256.github.io/Slingshot_Courier/`),'blue',!D.best));
 }
 function share(text){
+  if(phone&&phone.Share) return phone.Share.share({text}).catch(()=>{});
   if(navigator.share) navigator.share({text}).catch(()=>{});
   else if(navigator.clipboard) navigator.clipboard.writeText(text).then(()=>menu('Copied!',[['Back',dailyRun]],'Paste it to a friend.')).catch(()=>{});
 }
@@ -1117,6 +1133,7 @@ function draw(a){
   g.restore();
   if(state==='menu') return;
   if(theme===3&&save.quality) for(let i=0;i<30;i++) dot((i*97+clock*20)%W,(i*53+clock*(40+i%5*8))%H,2,'#fff');
+  g.translate(0,notch);                                  // keep the score clear of the camera
   text(Math.max(0,Math.floor((drone.x-100)/10))+' m',14,42,30,'#fff6e3','left');
   if(state!=='over'){sprite('coin',14,52,2.5,'#ffc44d');text(String(Math.floor(tips)),36,66,17,'#fff6e3','left');}
   for(let i=0;i<3;i++) heart(14+i*24,77,i<hearts?'#ff4d5e':'#6b6478');

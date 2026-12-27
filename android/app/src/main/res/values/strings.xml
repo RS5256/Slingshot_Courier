@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Slingshot Courier</string>
+    <string name="title_activity_main">Slingshot Courier</string>
+    <string name="package_name">com.rs5256.slingshotcourier</string>
+    <string name="custom_url_scheme">com.rs5256.slingshotcourier</string>
+</resources>

@@ -1,0 +1,9 @@
+{
+  "appId": "com.rs5256.slingshotcourier",
+  "appName": "Slingshot Courier",
+  "webDir": "www",
+  "backgroundColor": "#2c2350",
+  "plugins": {
+    "SystemBars": { "hidden": true, "style": "DARK", "initialViewportFitValueHint": "cover" }
+  }
+}

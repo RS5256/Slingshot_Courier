@@ -1,0 +1,20 @@
+{
+  "name": "slingshot-courier",
+  "version": "1.0.0",
+  "private": true,
+  "description": "One-thumb swinging delivery game, wrapped as an Android app with Capacitor",
+  "scripts": {
+    "web": "node scripts/build-web.js",
+    "sync": "npm run web && cap sync android",
+    "apk": "npm run sync && cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/share": "9.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.1"
+  }
+}
