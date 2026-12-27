@@ -600,9 +600,33 @@ function end(won){
   if(won) handoff={t:0,x:pack.x,y:pack.y,caught:false,confetti:[],run};
   else setTimeout(()=>results(run),900);
 }
+/* ---------- optional reward ads ---------- */
+// Ads only ever play when the player taps a button that says what they get.
+// ads.show() answers 'watched', 'closed' (no reward) or 'none' (no ad to play).
+// The website has no ads, so the button is hidden there. Add ?testads to the address to try a pretend one.
+// The app version will replace ready() and show() with the real ad service.
+const ads={
+  ready:()=>new URLSearchParams(location.search).has('testads'),
+  show:()=>new Promise(done=>{
+    let left=5, timer;
+    const finish=how=>{clearInterval(timer);done(how);};
+    const paint=()=>screen('ad',()=>`<h1>TEST AD</h1><div class="panel mid">A real ad plays here<div class="huge">${left}</div></div>`
+      +(left?btn('Close (no reward)',()=>finish('closed'),'danger'):btn('Collect reward',()=>finish('watched'),'big')));
+    timer=setInterval(()=>{left--;paint();if(!left) clearInterval(timer);},1000);
+    paint();
+  })
+};
+async function doublePay(run){
+  if(run.ad) return;                          // one ad per run, and no double taps
+  run.ad='busy';
+  const how=await ads.show().catch(()=>'none');
+  if(how==='watched'){run.ad='paid';save.cash+=run.earned;store();beep(990,.3);}
+  else run.ad=how==='none'?'none':'';         // closed early: they can still change their mind
+  results(run);
+}
 function results(run){
   const row=(a,b,c='gold')=>b?`<p><span>${a}</span><span class="${c}">${b<0?'-':''}$${Math.abs(b)}</span></p>`:'';
-  const m=save.missions[0], next=run.won&&level<LEVELS, who=customer();
+  const m=save.missions[0], next=run.won&&level<LEVELS, who=customer(), adPay=run.ad==='paid'?run.earned:0;
   if(training) return screen('results',()=>`<h1 class="cheer">YOU'RE HIRED!</h1><div class="panel mid quote"><b>${who[0]}</b>“${who[2]}”</div>`
     +'<p>Watch out: real streets have no safety net, and signs cost a heart.</p>'
     +btn(ico('play',4)+'PLAY LEVEL '+save.unlocked,()=>start(save.unlocked),'big')+btn('Train again',train)+btn('Home',home));
@@ -612,7 +636,8 @@ function results(run){
     +(who?`<div class="panel mid quote"><b>${who[0]}</b>${run.won?'“'+thanks()+'”':'is still waiting on the roof...'}</div>`:'')
     +'<div class="panel">'+row('Delivery pay',run.fee)+row('Flying',run.fly)+row('Rooftop drops × '+run.tally.dropped,run.tally.drops)+row('Coins grabbed',run.tally.coins)
     +row('Close calls × '+run.tally.calls,run.tally.close)+row('Signs smashed',run.tally.smash)+row('Cargo bonus',run.cargo,run.cargo<0?'red':'gold')
-    +row('Rebirth bonus',run.boost)+`<p class="total"><span>TOTAL</span><span class="green">$${run.earned}</span></p></div>`
+    +row('Rebirth bonus',run.boost)+row('Ad reward',adPay)+`<p class="total"><span>TOTAL</span><span class="green">$${run.earned+adPay}</span></p></div>`
+    +(run.ad==='none'?'<p><small>No ad available right now</small></p>':run.earned&&!run.ad&&ads.ready()?btn(`WATCH AD: +$${run.earned}`,()=>doublePay(run)):'')
     +btn(`<span>${GOALS[m.type][0].replace('#',m.need)}</span><span>${Math.floor(m.have)}/${m.need}</span>`,missions,'note')
     +btn(ico('play',4)+(next?'NEXT LEVEL':'PLAY AGAIN'),next?()=>start(level+1):restart,'big')
     +'<div class="grid">'+(next?btn('REPLAY',restart,'blue'):daily?btn('DAILY',dailyRun,'blue'):btn('WORKSHOP',()=>shop('upgrades'),'blue'))+btn('HOME',home,'alt')+'</div>'
