@@ -413,7 +413,7 @@ function spawn(){
   }
   anchors=anchors.filter(a=>a.x>camX-300); signs=signs.filter(s=>s.x>camX-300);
 }
-function start(l,isDaily=false,isTraining=false){level=l;daily=isDaily;training=isTraining;if(daily){runKey=dayKey();today(runKey);}state='play';reset();hide();}
+function start(l,isDaily=false,isTraining=false){level=l;daily=isDaily;training=isTraining;if(daily){runKey=dayKey();today(runKey);}state='play';reset();hide();ads.load();}
 const restart=()=>start(level,daily&&runKey===dayKey(),training);
 const train=()=>start(1,false,true);
 
@@ -619,9 +619,11 @@ function end(won){
 // Ads only ever play when the player taps a button that says what they get.
 // ads.show() answers 'watched', 'closed' (no reward) or 'none' (no ad to play).
 // The website has no ads, so the button is hidden there. Add ?testads to the address to try a pretend one.
-// The app version will replace ready() and show() with the real ad service.
-const ads={
+const TEST_UNIT='ca-app-pub-3940256099942544/5224354917';   // Google's public test ad: always safe to tap
+const AD_UNIT=TEST_UNIT;                      // swap in the real AdMob rewarded ad unit only for the store release
+const webAds={
   ready:()=>new URLSearchParams(location.search).has('testads'),
+  load(){},
   show:()=>new Promise(done=>{
     let left=5, timer;
     const finish=how=>{clearInterval(timer);done(how);};
@@ -631,6 +633,52 @@ const ads={
     paint();
   })
 };
+const appAds={
+  allowed:false, privacy:false, started:false, loading:false, loadedAt:0, shown:null,
+  // Privacy question first (only shown where the law needs it), then fetch an ad in the background.
+  async begin(){
+    const A=phone.AdMob;
+    for(const e of ['onRewardedVideoAdDismissed','onRewardedVideoAdFailedToShow']) A.addListener(e,()=>this.load());
+    A.addListener('onRewardedVideoAdShowed',()=>{if(this.shown) this.shown();});
+    try{
+      let info=await A.requestConsentInfo();
+      this.privacy=info.privacyOptionsRequirementStatus==='REQUIRED';
+      if(info.status==='REQUIRED'&&info.isConsentFormAvailable) info=await A.showConsentForm();
+      this.allowed=info.canRequestAds;
+    }catch(e){this.allowed=AD_UNIT===TEST_UNIT;}     // no answer: no real ads
+    this.load();
+  },
+  ready(){return this.loadedAt>0&&Date.now()-this.loadedAt<55*60000;},   // ads go stale after an hour
+  async load(){
+    if(!this.allowed||this.loading||this.ready()) return;
+    this.loading=true;
+    try{
+      if(!this.started){await phone.AdMob.initialize({maxAdContentRating:'General'});this.started=true;}
+      await phone.AdMob.prepareRewardVideoAd({adId:AD_UNIT,immersiveMode:true});this.loadedAt=Date.now();
+    }catch(e){this.loadedAt=0;}                // offline or no ad: tried again when the next run starts
+    this.loading=false;
+  },
+  async show(){
+    this.loadedAt=0;
+    screen('ad',()=>'<h1>LOADING AD...</h1>');
+    let timer;
+    const stuck=new Promise(done=>{timer=setTimeout(()=>done('none'),10000);});
+    this.shown=()=>clearTimeout(timer);
+    const played=phone.AdMob.showRewardVideoAd({adId:AD_UNIT}).then(()=>'watched',e=>e&&e.code==='REWARDED_AD_CANCELLED'?'closed':'none');
+    const how=await Promise.race([played,stuck]);
+    clearTimeout(timer);return how;
+  }
+};
+const ads=phone&&phone.AdMob?appAds:webAds;
+if(ads===appAds) appAds.begin();
+async function privacyChoices(back){
+  try{
+    await phone.AdMob.showPrivacyOptionsForm();
+    const info=await phone.AdMob.requestConsentInfo();
+    appAds.allowed=info.canRequestAds;appAds.loadedAt=0;appAds.load();    // drop any ad fetched under the old choice
+  }catch(e){}
+  settings(back);
+}
 async function doublePay(run){
   if(run.ad) return;                          // one ad per run, and no double taps
   run.ad='busy';
@@ -780,6 +828,7 @@ function settings(back){
     +'<h3>Audio and feel</h3>'+toggle('Sound','Game effects',save.sound,flip('sound'))+toggle('Vibration','On supported phones',save.vibe,flip('vibe'))
     +'<h3>Graphics</h3>'+toggle('High quality','Turn off if the game stutters',save.quality,flip('quality'))
     +'<h3>Help and data</h3>'+btn('How to play',()=>help(back),'alt')
+    +(appAds.privacy?btn('Ad privacy choices',()=>privacyChoices(back),'alt'):'')
     +btn('Reset shop and cash',()=>menu('Reset shop?',[
       ['Yes, lock items and zero cash',()=>{Object.assign(save,{cash:0,owned:['Sunny','Cardboard','Teal',...(save.rebirth?['Royal']:[])],drone:'Sunny',pack:'Cardboard',rope:'Teal'});store();settings(back);}],
       ['Cancel',()=>settings(back),1]],'Upgrades, ranks, level unlocks and best run stay.'),'danger')
