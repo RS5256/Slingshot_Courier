@@ -635,6 +635,7 @@ const webAds={
     paint();
   })
 };
+// The game is mainly for children, so every player gets child-safe, non-personalized ads.
 const appAds={
   allowed:false, answered:false, privacy:false, started:false, loading:false, loadedAt:0, shown:null, booting:null, status:'starting',
   // A step that never answers counts as failed, so nothing can wait forever.
@@ -654,13 +655,13 @@ const appAds={
   },
   // AdMob starts once. If that is slow, a late start is still used as soon as it arrives.
   boot(){
-    return this.booting=this.booting||phone.AdMob.initialize({maxAdContentRating:'General'})
+    return this.booting=this.booting||phone.AdMob.initialize({tagForChildDirectedTreatment:true,maxAdContentRating:'General'})
       .then(()=>{this.started=true;setTimeout(()=>this.load(),0);},e=>{this.booting=null;throw e;});
   },
   async askConsent(){
     this.loading=true;
     try{
-      let info=await this.step('privacy check',phone.AdMob.requestConsentInfo());
+      let info=await this.step('privacy check',phone.AdMob.requestConsentInfo({tagForUnderAgeOfConsent:true}));
       this.privacy=info.privacyOptionsRequirementStatus==='REQUIRED';
       if(info.status==='REQUIRED'&&info.isConsentFormAvailable) info=await phone.AdMob.showConsentForm();
       this.allowed=!!info.canRequestAds;this.answered=true;
