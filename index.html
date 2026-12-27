@@ -634,48 +634,76 @@ const webAds={
   })
 };
 const appAds={
-  allowed:false, privacy:false, started:false, loading:false, loadedAt:0, shown:null,
+  allowed:false, answered:false, privacy:false, started:false, loading:false, loadedAt:0, shown:null, status:'starting',
+  // A step that never answers counts as failed, so nothing can wait forever.
+  step(name,work,ms=20000){
+    this.status=name;
+    let timer;const late=new Promise((_,no)=>{timer=setTimeout(()=>no({message:'no answer'}),ms);});
+    return Promise.race([work,late]).finally(()=>clearTimeout(timer))
+      .catch(e=>{this.status=name+' failed: '+(e&&(e.message||e.code)||e);console.warn('ads: '+this.status);throw e;});
+  },
   // Privacy question first (only shown where the law needs it), then fetch an ad in the background.
   async begin(){
     const A=phone.AdMob;
     for(const e of ['onRewardedVideoAdDismissed','onRewardedVideoAdFailedToShow']) A.addListener(e,()=>this.load());
     A.addListener('onRewardedVideoAdShowed',()=>{if(this.shown) this.shown();});
-    try{
-      let info=await A.requestConsentInfo();
-      this.privacy=info.privacyOptionsRequirementStatus==='REQUIRED';
-      if(info.status==='REQUIRED'&&info.isConsentFormAvailable) info=await A.showConsentForm();
-      this.allowed=info.canRequestAds;
-    }catch(e){this.allowed=AD_UNIT===TEST_UNIT;}     // no answer: no real ads
+    await this.askConsent();
     this.load();
+  },
+  async askConsent(){
+    this.loading=true;
+    try{
+      let info=await this.step('privacy check',phone.AdMob.requestConsentInfo());
+      this.privacy=info.privacyOptionsRequirementStatus==='REQUIRED';
+      if(info.status==='REQUIRED'&&info.isConsentFormAvailable) info=await phone.AdMob.showConsentForm();
+      this.allowed=!!info.canRequestAds;this.answered=true;
+      if(!this.allowed) this.status='no privacy permission';
+    }catch(e){this.allowed=false;}              // no answer: no real ads
+    if(AD_UNIT===TEST_UNIT) this.allowed=true;  // Google's test ads don't depend on the player's choice
+    this.loading=false;
   },
   ready(){return this.loadedAt>0&&Date.now()-this.loadedAt<55*60000;},   // ads go stale after an hour
   async load(){
-    if(!this.allowed||this.loading||this.ready()) return;
+    if(this.loading||this.ready()) return;
+    if(!this.allowed&&!this.answered&&shown==='home'&&state==='menu') await this.askConsent();   // offline at launch: ask again, never mid-run
+    if(!this.allowed||this.loading||this.ready()) return this.changed();
     this.loading=true;
     try{
-      if(!this.started){await phone.AdMob.initialize({maxAdContentRating:'General'});this.started=true;}
-      await phone.AdMob.prepareRewardVideoAd({adId:AD_UNIT,immersiveMode:true});this.loadedAt=Date.now();
-    }catch(e){this.loadedAt=0;}                // offline or no ad: tried again when the next run starts
-    this.loading=false;
+      if(!this.started){await this.step('starting AdMob',phone.AdMob.initialize({maxAdContentRating:'General'}));this.started=true;}
+      await this.step('loading ad',phone.AdMob.prepareRewardVideoAd({adId:AD_UNIT,immersiveMode:true}),45000);
+      this.loadedAt=Date.now();this.status='ready';
+    }catch(e){this.loadedAt=0;}               // tried again when the next run starts
+    this.loading=false;this.changed();
   },
+  changed(){if(shown==='results'&&state==='over'&&lastRun&&$('ui').style.display!=='none') results(lastRun);},  // swap "loading" for the real button
   async show(){
     this.loadedAt=0;
     screen('ad',()=>'<h1>LOADING AD...</h1>');
     let timer;
     const stuck=new Promise(done=>{timer=setTimeout(()=>done('none'),10000);});
     this.shown=()=>clearTimeout(timer);
-    const played=phone.AdMob.showRewardVideoAd({adId:AD_UNIT}).then(()=>'watched',e=>e&&e.code==='REWARDED_AD_CANCELLED'?'closed':'none');
+    const played=phone.AdMob.showRewardVideoAd({adId:AD_UNIT}).then(()=>'watched',e=>{
+      if(e&&e.code==='REWARDED_AD_CANCELLED') return 'closed';
+      this.status='showing ad failed: '+(e&&(e.message||e.code)||e);return 'none';});
     const how=await Promise.race([played,stuck]);
     clearTimeout(timer);return how;
   }
 };
 const ads=phone&&phone.AdMob?appAds:webAds;
+let lastRun=null;
+function adButton(run){
+  if(run.ad==='none') return '<p><small>No ad available right now</small></p>'+adNote();
+  if(!run.earned||run.ad) return '';
+  if(ads.ready()) return btn(`WATCH AD: +$${run.earned}`,()=>doublePay(run));
+  return ads.loading?btn('LOADING AD...',()=>{},'',true):adNote();
+}
+// test builds say what the ad system is doing; the store release stays quiet
+const adNote=()=>phone&&AD_UNIT===TEST_UNIT?`<p><small>Test build. Ads: ${ads===appAds?String(appAds.status).replace(/[<&]/g,' '):'AdMob missing from app'}</small></p>`:'';
 if(ads===appAds) appAds.begin();
 async function privacyChoices(back){
   try{
     await phone.AdMob.showPrivacyOptionsForm();
-    const info=await phone.AdMob.requestConsentInfo();
-    appAds.allowed=info.canRequestAds;appAds.loadedAt=0;appAds.load();    // drop any ad fetched under the old choice
+    await appAds.askConsent();appAds.loadedAt=0;appAds.load();    // drop any ad fetched under the old choice
   }catch(e){}
   settings(back);
 }
@@ -688,6 +716,7 @@ async function doublePay(run){
   results(run);
 }
 function results(run){
+  lastRun=run;
   const row=(a,b,c='gold')=>b?`<p><span>${a}</span><span class="${c}">${b<0?'-':''}$${Math.abs(b)}</span></p>`:'';
   const m=save.missions[0], next=run.won&&level<LEVELS, who=customer(), adPay=run.ad==='paid'?run.earned:0;
   if(training) return screen('results',()=>`<h1 class="cheer">YOU'RE HIRED!</h1><div class="panel mid quote"><b>${who[0]}</b>“${who[2]}”</div>`
@@ -700,7 +729,7 @@ function results(run){
     +'<div class="panel">'+row('Delivery pay',run.fee)+row('Flying',run.fly)+row('Rooftop drops × '+run.tally.dropped,run.tally.drops)+row('Coins grabbed',run.tally.coins)
     +row('Close calls × '+run.tally.calls,run.tally.close)+row('Signs smashed',run.tally.smash)+row('Cargo bonus',run.cargo,run.cargo<0?'red':'gold')
     +row('Rebirth bonus',run.boost)+row('Ad reward',adPay)+`<p class="total"><span>TOTAL</span><span class="green">$${run.earned+adPay}</span></p></div>`
-    +(run.ad==='none'?'<p><small>No ad available right now</small></p>':run.earned&&!run.ad&&ads.ready()?btn(`WATCH AD: +$${run.earned}`,()=>doublePay(run)):'')
+    +adButton(run)
     +btn(`<span>${GOALS[m.type][0].replace('#',m.need)}</span><span>${Math.floor(m.have)}/${m.need}</span>`,missions,'note')
     +btn(ico('play',4)+(next?'NEXT LEVEL':'PLAY AGAIN'),next?()=>start(level+1):restart,'big')
     +'<div class="grid">'+(next?btn('REPLAY',restart,'blue'):daily?btn('DAILY',dailyRun,'blue'):btn('WORKSHOP',()=>shop('upgrades'),'blue'))+btn('HOME',home,'alt')+'</div>'
@@ -776,6 +805,7 @@ function home(){
     +(canRebirth()?btn(ico('star')+'REBIRTH',rebirth,'big'):needsTraining()?btn(ico('play',4)+'START TRAINING',train,'big'):btn(ico('play',4)+`PLAY LEVEL ${save.unlocked}`,()=>start(save.unlocked),'big'))
     +'<div class="grid">'+btn('Infinite',()=>start(0))+btn('Daily run',dailyRun)+btn('Levels',levels)+btn('Workshop',()=>shop('upgrades'))+'</div>'
     +btn(`<span>${GOALS[m.type][0].replace('#',m.need)}</span><span>${Math.floor(m.have)}/${m.need}</span>`,missions,'note')+'</div>');
+  ads.load();
 }
 let world=null;
 function levels(w){
@@ -828,7 +858,7 @@ function settings(back){
     +'<h3>Audio and feel</h3>'+toggle('Sound','Game effects',save.sound,flip('sound'))+toggle('Vibration','On supported phones',save.vibe,flip('vibe'))
     +'<h3>Graphics</h3>'+toggle('High quality','Turn off if the game stutters',save.quality,flip('quality'))
     +'<h3>Help and data</h3>'+btn('How to play',()=>help(back),'alt')
-    +(appAds.privacy?btn('Ad privacy choices',()=>privacyChoices(back),'alt'):'')
+    +(appAds.privacy?btn('Ad privacy choices',()=>privacyChoices(back),'alt'):'')+adNote()
     +btn('Reset shop and cash',()=>menu('Reset shop?',[
       ['Yes, lock items and zero cash',()=>{Object.assign(save,{cash:0,owned:['Sunny','Cardboard','Teal',...(save.rebirth?['Royal']:[])],drone:'Sunny',pack:'Cardboard',rope:'Teal'});store();settings(back);}],
       ['Cancel',()=>settings(back),1]],'Upgrades, ranks, level unlocks and best run stay.'),'danger')
