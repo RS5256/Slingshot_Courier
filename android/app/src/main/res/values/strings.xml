@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">Slingshot Courier</string>
     <string name="title_activity_main">Slingshot Courier</string>
-    <string name="package_name">com.rs5256.slingshotcourier</string>
-    <string name="custom_url_scheme">com.rs5256.slingshotcourier</string>
+    <string name="package_name">com.rstoneproductions.slingshotcourier</string>
+    <string name="custom_url_scheme">com.rstoneproductions.slingshotcourier</string>
     <!-- Google's public test app id. Replace with the real AdMob app id for the store release. -->
     <string name="admob_app_id">ca-app-pub-3940256099942544~3347511713</string>
 </resources>

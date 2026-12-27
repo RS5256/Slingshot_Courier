@@ -889,13 +889,17 @@ function settings(back){
     +'<h3>Gameplay</h3>'+toggle('Special cargo','Infinite mode only',save.special,()=>{save.special=!save.special;store();settings(back);})
     +'<h3>Audio and feel</h3>'+toggle('Sound','Game effects',save.sound,flip('sound'))+toggle('Vibration','On supported phones',save.vibe,flip('vibe'))
     +'<h3>Graphics</h3>'+toggle('High quality','Turn off if the game stutters',save.quality,flip('quality'))
-    +'<h3>Help and data</h3>'+btn('How to play',()=>help(back),'alt')
+    +'<h3>Help and data</h3>'+btn('How to play',()=>help(back),'alt')+btn('Privacy policy',()=>privacyPolicy(back),'alt')
     +(appAds.privacy?btn('Ad privacy choices',()=>privacyChoices(back),'alt'):'')+adNote()
     +btn('Reset shop and cash',()=>menu('Reset shop?',[
       ['Yes, lock items and zero cash',()=>{Object.assign(save,{cash:0,owned:['Sunny','Cardboard','Teal',...(save.rebirth?['Royal']:[])],drone:'Sunny',pack:'Cardboard',rope:'Teal'});store();settings(back);}],
       ['Cancel',()=>settings(back),1]],'Upgrades, ranks, level unlocks and best run stay.'),'danger')
     +btn('Erase all progress',()=>confirmErase(back),'danger'),
     );
+}
+function privacyPolicy(back){                 // shown inside the game, so it works offline and never loses a paused run
+  screen('privacy',()=>header('PRIVACY',()=>settings(back))
+    +'<iframe src="privacy.html" title="Privacy policy" style="display:block;width:100%;height:75vh;border:0;background:#f3e8cf"></iframe>');
 }
 function confirmErase(back){
   screen('erase',()=>'<h1>ARE YOU SURE?</h1>'

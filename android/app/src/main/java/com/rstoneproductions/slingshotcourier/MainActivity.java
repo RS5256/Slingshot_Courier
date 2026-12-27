@@ -1,4 +1,4 @@
-package com.rs5256.slingshotcourier;
+package com.rstoneproductions.slingshotcourier;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
