@@ -640,7 +640,7 @@ const webAds={
 };
 // The game is mainly for children, so every player gets child-safe, non-personalized ads.
 const appAds={
-  allowed:false, answered:false, privacy:false, started:false, loading:false, loadedAt:0, shown:null, booting:null, status:'starting',
+  allowed:false, answered:false, privacy:false, started:false, loading:false, loadedAt:0, shown:null, booting:null, request:null, status:'starting',
   // A step that never answers counts as failed, so nothing can wait forever.
   step(name,work,ms=20000){
     this.status=name;
@@ -674,6 +674,16 @@ const appAds={
     this.loading=false;
   },
   ready(){return this.loadedAt>0&&Date.now()-this.loadedAt<55*60000;},   // ads go stale after an hour
+  // One request at a time. On a slow phone the ad can arrive after load() gave up; it is still used then.
+  fetchAd(){
+    if(this.request) return this.request;
+    const r=this.request=phone.AdMob.prepareRewardVideoAd({adId:AD_UNIT,immersiveMode:true});
+    const clear=()=>{if(this.request===r) this.request=null;};
+    setTimeout(clear,180000);                 // never answered at all: allow a new request
+    r.then(()=>{clear();if(!this.loading&&!this.ready()){this.loadedAt=Date.now();this.status='ready';this.changed();}},
+      e=>{clear();if(!this.loading){this.status='loading ad failed late: '+(e&&(e.message||e.code)||e);this.changed();}});
+    return r;
+  },
   async load(){
     if(this.loading||this.ready()) return;
     if(!this.allowed&&!this.answered&&shown==='home'&&state==='menu') await this.askConsent();   // offline at launch: ask again, never mid-run
@@ -681,7 +691,7 @@ const appAds={
     this.loading=true;
     try{
       if(!this.started) await this.step('starting AdMob',this.boot(),60000);
-      await this.step('loading ad',phone.AdMob.prepareRewardVideoAd({adId:AD_UNIT,immersiveMode:true}),45000);
+      await this.step('loading ad',this.fetchAd(),45000);
       this.loadedAt=Date.now();this.status='ready';
     }catch(e){this.loadedAt=0;}               // tried again when the next run starts
     this.loading=false;this.changed();
