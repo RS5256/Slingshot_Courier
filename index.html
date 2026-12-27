@@ -367,7 +367,7 @@ function leaveTraining(){save.trained=true;store();start(save.unlocked);}
 /* ---------- run setup ---------- */
 let state='menu', level=0, drone, pack, anchors, signs, pops, trail, hook, camX, oldCam, hearts, tips, hurtT, nextX, combo, waiting, goal, clock=0;
 function body(x,y,px){return {x,y,px,py:y,ox:x,oy:y};}
-let bits=[], shake=0, slow=0, zoom=1;
+let bits=[], shake=0, slow=0, zoom=1, revived=false;       // revived = this run's second chance was offered
 function reset(){
   bits=[];shake=0;slow=0;zoom=1;
   drone=body(100,300,94); pack=body(100,355,94);
@@ -379,7 +379,7 @@ function reset(){
   cond=100;tugIn=3;coins=[];heal=null;healAt=0;gusts=[];nextGust=1500;theme=level?Math.floor((level-1)/2)%4:0;shield=save.up.shield>0;
   worldRnd=daily?seeded(runKey+'city'):Math.random;gustRnd=daily?seeded(runKey+'wind'):Math.random;
   if(daily) clock=0;
-  handoff=null;lesson=0;chain=0;stops=[];nextStop=900;lastWho=-1;
+  revived=false;handoff=null;lesson=0;chain=0;stops=[];nextStop=900;lastWho=-1;
   stopRnd=daily?seeded(runKey+'stops'):Math.random;
   if(training){goal=Infinity;shield=false;}               // the rooftop is placed by the last lesson
   tally={drops:0,dropped:0,coins:0,close:0,calls:0,smash:0};
@@ -463,6 +463,7 @@ function goBack(){                            // the phone's back button or gest
   if(state==='play') pauseMenu();
   else if(state==='pause'){if(shown==='Paused') resume(); else pauseMenu();}
   else if($('ui').style.display==='none'||shown==='ad') return;   // crash or delivery scene, or an ad
+  else if(shown==='revive') giveUp();
   else if(shown==='home') phone.App.minimizeApp();
   else home();
 }
@@ -596,6 +597,7 @@ const customerHop=()=>handoff&&handoff.caught?Math.abs(Math.sin(handoff.t*9))*10
 function bank(){const n=Math.floor(tips*payout()*rebirthPay());save.rec.cash=Math.max(save.rec.cash,n);if(n) progress('earn',n);save.cash+=n;if(!level)save.best=Math.max(save.best,n);tips=0;store();return n;}
 function end(won){
   state='over';hook=null;slow=0;
+  if(!won&&canRevive()) return offerRevive();
   if(training){save.trained=true;tips=0;store();}
   else if(won){save.rec.deliveries++;award('first');
     if(hearts===3){save.rec.perfect++;award('perfect');}
@@ -634,7 +636,7 @@ const webAds={
   })
 };
 const appAds={
-  allowed:false, answered:false, privacy:false, started:false, loading:false, loadedAt:0, shown:null, status:'starting',
+  allowed:false, answered:false, privacy:false, started:false, loading:false, loadedAt:0, shown:null, booting:null, status:'starting',
   // A step that never answers counts as failed, so nothing can wait forever.
   step(name,work,ms=20000){
     this.status=name;
@@ -649,6 +651,11 @@ const appAds={
     A.addListener('onRewardedVideoAdShowed',()=>{if(this.shown) this.shown();});
     await this.askConsent();
     this.load();
+  },
+  // AdMob starts once. If that is slow, a late start is still used as soon as it arrives.
+  boot(){
+    return this.booting=this.booting||phone.AdMob.initialize({maxAdContentRating:'General'})
+      .then(()=>{this.started=true;setTimeout(()=>this.load(),0);},e=>{this.booting=null;throw e;});
   },
   async askConsent(){
     this.loading=true;
@@ -669,7 +676,7 @@ const appAds={
     if(!this.allowed||this.loading||this.ready()) return this.changed();
     this.loading=true;
     try{
-      if(!this.started){await this.step('starting AdMob',phone.AdMob.initialize({maxAdContentRating:'General'}));this.started=true;}
+      if(!this.started) await this.step('starting AdMob',this.boot(),60000);
       await this.step('loading ad',phone.AdMob.prepareRewardVideoAd({adId:AD_UNIT,immersiveMode:true}),45000);
       this.loadedAt=Date.now();this.status='ready';
     }catch(e){this.loadedAt=0;}               // tried again when the next run starts
@@ -706,6 +713,26 @@ async function privacyChoices(back){
     await appAds.askConsent();appAds.loadedAt=0;appAds.load();    // drop any ad fetched under the old choice
   }catch(e){}
   settings(back);
+}
+// Second chance after a crash: once per run, and never in Daily, where everyone's score has to be comparable.
+const canRevive=()=>!revived&&!training&&!daily&&ads.ready();
+function offerRevive(){
+  revived=true;$('pause').hidden=true;
+  setTimeout(()=>{if(state==='over') reviveScreen();},700);   // a pause, so a tap meant for the game can't start an ad
+}
+const giveUp=()=>{hide();end(false);};
+function reviveScreen(){
+  screen('revive',()=>`<h1>KEEP FLYING?</h1><p>${Math.max(0,Math.floor((drone.x-100)/10))} m · $${Math.floor(tips)}</p>`
+    +btn('WATCH AD: +1 LIFE',reviveAd,'big')+btn('No thanks',giveUp,'alt'));
+}
+async function reviveAd(){
+  const how=await ads.show().catch(()=>'none');
+  if(how==='closed') return reviveScreen();
+  if(how!=='watched') return giveUp();
+  // back in the air where the crash happened, waiting for the player's next tap
+  Object.assign(drone,body(drone.x,250,drone.x-6));Object.assign(pack,body(drone.x,305,drone.x-6));
+  hearts=1;hurtT=2;combo=0;shake=0;trail=[];hook=null;holding=false;fast=false;waiting=true;
+  state='play';beep(990,.3);hide();ads.load();
 }
 async function doublePay(run){
   if(run.ad) return;                          // one ad per run, and no double taps
@@ -772,7 +799,7 @@ function btn(html,fn,cls='',off=false){acts.push(fn);return `<button class="${cl
 function screen(id,build,nav=''){
   const top=$('box').scrollTop;acts=[];
   $('ui').style.display='flex';$('pause').hidden=$('skip').hidden=true;
-  $('ui').className=id==='home'?'home':id==='Paused'?'paused':'';
+  $('ui').className=id==='home'?'home':id==='Paused'||id==='revive'?'paused':'';
   $('box').innerHTML='<div class="wrap">'+build()+'</div>';
   $('box').scrollTop=id===shown?top:0;shown=id;
 }
