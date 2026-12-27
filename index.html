@@ -161,7 +161,7 @@ function newMission(){
 if(!Number.isFinite(save.done)||save.done<0) save.done=0;
 const saved=Array.isArray(save.missions)?save.missions:[];
 save.missions=[];
-for(const m of saved) if(m&&Object.hasOwn(GOALS,m.type)&&m.need>0&&m.have>=0&&m.pay>0&&save.missions.length<3&&!save.missions.some(o=>o.type===m.type)) save.missions.push(m);
+for(const m of saved) if(m&&Object.prototype.hasOwnProperty.call(GOALS,m.type)&&m.need>0&&m.have>=0&&m.pay>0&&save.missions.length<3&&!save.missions.some(o=>o.type===m.type)) save.missions.push(m);
 while(save.missions.length<3) save.missions.push(newMission());
 function progress(type,n=1){
   if(training) return;                                    // practice doesn't count
@@ -448,8 +448,11 @@ function release(){
   }
   holding=false;hook=null;
 }
-cv.addEventListener('pointerdown',e=>{e.preventDefault();press();});
-addEventListener('pointerup',release); addEventListener('pointercancel',release);
+let finger=null;                       // the newest touch steers; lifting any other finger changes nothing
+const lift=e=>{if(e.pointerId===finger){finger=null;release();}};
+cv.addEventListener('pointerdown',e=>{e.preventDefault();finger=e.pointerId;press();});
+addEventListener('pointerup',lift); addEventListener('pointercancel',lift);
+addEventListener('contextmenu',e=>e.preventDefault());   // no long-press menu while holding
 addEventListener('keydown',e=>{
   if(e.code==='Space'){e.preventDefault(); if(!e.repeat) press();}
   if(e.code==='Escape'){ if(state==='play') pauseMenu(); else if(state==='pause') resume(); }
@@ -702,7 +705,7 @@ let lastRun=null;
 function adButton(run){
   if(run.ad==='none') return '<p><small>No ad available right now</small></p>'+adNote();
   if(!run.earned||run.ad) return '';
-  if(ads.ready()) return btn(`WATCH AD: +$${run.earned}`,()=>doublePay(run));
+  if(ads.ready()) return btn(`WATCH AD: +$${money(run.earned)}`,()=>doublePay(run));
   return ads.loading?btn('LOADING AD...',()=>{},'',true):adNote();
 }
 // test builds say what the ad system is doing; the store release stays quiet
@@ -745,7 +748,7 @@ async function doublePay(run){
 }
 function results(run){
   lastRun=run;
-  const row=(a,b,c='gold')=>b?`<p><span>${a}</span><span class="${c}">${b<0?'-':''}$${Math.abs(b)}</span></p>`:'';
+  const row=(a,b,c='gold')=>b?`<p><span>${a}</span><span class="${c}">${b<0?'-':''}$${money(Math.abs(b))}</span></p>`:'';
   const m=save.missions[0], next=run.won&&level<LEVELS, who=customer(), adPay=run.ad==='paid'?run.earned:0;
   if(training) return screen('results',()=>`<h1 class="cheer">YOU'RE HIRED!</h1><div class="panel mid quote"><b>${who[0]}</b>“${who[2]}”</div>`
     +'<p>Watch out: real streets have no safety net, and signs cost a heart.</p>'
@@ -756,7 +759,7 @@ function results(run){
     +(who?`<div class="panel mid quote"><b>${who[0]}</b>${run.won?'“'+thanks()+'”':'is still waiting on the roof...'}</div>`:'')
     +'<div class="panel">'+row('Delivery pay',run.fee)+row('Flying',run.fly)+row('Rooftop drops × '+run.tally.dropped,run.tally.drops)+row('Coins grabbed',run.tally.coins)
     +row('Close calls × '+run.tally.calls,run.tally.close)+row('Signs smashed',run.tally.smash)+row('Cargo bonus',run.cargo,run.cargo<0?'red':'gold')
-    +row('Rebirth bonus',run.boost)+row('Ad reward',adPay)+`<p class="total"><span>TOTAL</span><span class="green">$${run.earned+adPay}</span></p></div>`
+    +row('Rebirth bonus',run.boost)+row('Ad reward',adPay)+`<p class="total"><span>TOTAL</span><span class="green">$${money(run.earned+adPay)}</span></p></div>`
     +adButton(run)
     +btn(`<span>${GOALS[m.type][0].replace('#',m.need)}</span><span>${Math.floor(m.have)}/${m.need}</span>`,missions,'note')
     +btn(ico('play',4)+(next?'NEXT LEVEL':'PLAY AGAIN'),next?()=>start(level+1):restart,'big')
@@ -781,8 +784,8 @@ function dailyRun(){
   const D=today(), key=D.date, date=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
   screen('daily',()=>header('DAILY RUN')+`<p><b>${date}</b></p>`
     +`<div class="panel mid">TODAY'S CARGO<div class="huge">${CARGO[dailyCargo(key)].name}</div>Same city for everyone, new one tomorrow</div>`
-    +`<div class="panel mid"><div class="huge">${D.best}M</div>Your best today</div>`
-    +'<div class="panel">'+DAILY_GOALS.map(([m,pay],i)=>`<p><span>Fly ${m}m</span><span class="${i<D.paid?'green':'gold'}">${i<D.paid?ico('check',2)+' ':''}$${pay}</span></p>`).join('')+'</div>'
+    +`<div class="panel mid"><div class="huge">${D.best} m</div>Your best today</div>`
+    +'<div class="panel">'+DAILY_GOALS.map(([m,pay],i)=>`<p><span>Fly ${m} m</span><span class="${i<D.paid?'green':'gold'}">${i<D.paid?ico('check',2)+' ':''}$${pay}</span></p>`).join('')+'</div>'
     +btn(ico('play',4)+'FLY TODAY',()=>start(0,true),'big')
     +btn('SHARE MY SCORE',()=>share(`I flew ${today().best}m in today's Slingshot Courier daily run. Beat that! https://rs5256.github.io/Slingshot_Courier/`),'blue',!D.best));
 }
@@ -818,7 +821,8 @@ function ico(name,px=3,dim=false){
   return `<svg width="${w*px}" height="${rows.length*px}" viewBox="0 0 ${w} ${rows.length}" ${dim?'opacity=".28"':''} aria-hidden="true">${dots}</svg>`;
 }
 const starRow=(n,px)=>'<span class="stars">'+[0,1,2].map(i=>ico('star',px,i>=n)).join('')+'</span>';
-const wallet=(gear='')=>`<div class="bar"><span>${RANKS[rank()][0]}${save.rebirth?' · R'+save.rebirth:''}</span><span class="gold">${ico('coin')}${save.cash}</span>${gear}</div>`;
+const money=n=>String(n).replace(/\B(?=(\d{3})+$)/g,',');   // 12345 -> 12,345
+const wallet=(gear='')=>`<div class="bar"><span>${RANKS[rank()][0]}${save.rebirth?' · R'+save.rebirth:''}</span><span class="gold">${ico('coin')}${money(save.cash)}</span>${gear}</div>`;
 const header=(title,back=home)=>`<div class="head">${btn(ico('back',4),back,'back')}<h2>${title}</h2></div>`;
 const toggle=(name,info,on,fn)=>btn(`<span>${name}<small>${info}</small></span><i class="${on?'yes':''}">${on?'ON':'OFF'}</i>`,fn,'row');
 // generic dialog for results, pause and confirmations
@@ -922,10 +926,10 @@ $('skip').onclick=leaveTraining;
 // order card before take-off, lesson prompts during training
 let cardShown='';
 function orderCard(){
-  const who=customer();
-  const html=state!=='play'?'':!who?waiting?`<small>${daily?'Daily run':'Infinite run'}</small><b>Parcels for everyone!</b>Fly your package through a customer's ring to make a drop. Closer pays more.`:''
+  const who=customer(), takeOff=waiting&&drone.x<150;    // not again after a pause or a revive
+  const html=state!=='play'?'':!who?takeOff?`<small>${daily?'Daily run':'Infinite run'}</small><b>Parcels for everyone!</b>Fly your package through a customer's ring to make a drop. Closer pays more.`:''
     :training?`<small>Training ${lesson+1} of ${LESSONS.length}</small>${LESSONS[lesson]}`
-    :waiting?`<small>Order ${level} · ${CARGO[kind].name}</small><b>${who[0]}</b>“${who[1]}”`:'';
+    :takeOff?`<small>Order ${level} · ${CARGO[kind].name}</small><b>${who[0]}</b>“${who[1]}”`:'';
   if(html===cardShown) return;
   cardShown=html;$('order').innerHTML=html;$('order').hidden=!html;
 }
@@ -1096,7 +1100,7 @@ function drawStop(o){                                      // a rooftop customer
 }
 function bubble(msg,x,y){                                  // speech bubble, bottom edge at y
   const rows=[''];
-  for(const w of msg.split(' ')) if((rows.at(-1)+' '+w).length>20&&rows.at(-1)) rows.push(w); else rows[rows.length-1]=(rows.at(-1)+' '+w).trim();
+  for(const w of msg.split(' ')) if((rows[rows.length-1]+' '+w).length>20&&rows[rows.length-1]) rows.push(w); else rows[rows.length-1]=(rows[rows.length-1]+' '+w).trim();
   main.font='22px "Jersey 25",monospace';
   const w=snap(Math.max(...rows.map(l=>main.measureText(l).width))+26), h=rows.length*22+14;
   pill(x-w/2-2,y-h-2,w+4,h+4,8,'#2b2430');pill(x-w/2,y-h,w,h,6,'#f3e8cf');
