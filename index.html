@@ -329,7 +329,7 @@ function effects(){
   if(!held) for(const q of pops){
     if(q.sx===undefined){
       if(q.msg==='Boost!') for(const o of pops) if(o!==q&&o.msg===q.msg) o.t=0;       // one at a time
-      q.age=0;q.sx=Math.max(62,Math.min(W-62,q.x-camX));q.sy=Math.max(150,q.y);
+      q.age=0;{const m=Math.min(W/2,q.msg.length*6+8);q.sx=Math.max(m,Math.min(W-m,q.x-camX));}q.sy=Math.max(150,q.y);
       for(let again=true,n=0;again&&n++<6;){again=false;for(const o of pops) if(o!==q&&o.sx!==undefined&&Math.abs(o.sx-q.sx)<130&&Math.abs(o.sy-q.sy)<24){q.sy=o.sy-26;again=true;}}
       if(q.sy<120) q.sy=q.y+40;
     }
