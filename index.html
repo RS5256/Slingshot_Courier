@@ -562,7 +562,7 @@ function life(cam,d,t){
 }
 const birdsUp={};
 function townie(x,y,c,hair,skin,what,n){                  // somebody up on the roof
-  stamp('townie'+what+n+c,x,y-16,30,30,()=>{box(-6,6,5,10,INK);box(2,6,5,10,INK);box(-9,-6,18,14,INK);box(-7,-4,14,10,c);pill(-10,-24,20,20,7,INK);pill(-8,-22,16,16,5,skin);box(-8,-22,16,6,hair);box(-3,-14,2,3,INK);box(4,-14,2,3,INK);
+  if(mayPaint('townie'+what+n+c)) stamp('townie'+what+n+c,x,y-16,30,30,()=>{box(-6,6,5,10,INK);box(2,6,5,10,INK);box(-9,-6,18,14,INK);box(-7,-4,14,10,c);pill(-10,-24,20,20,7,INK);pill(-8,-22,16,16,5,skin);box(-8,-22,16,6,hair);box(-3,-14,2,3,INK);box(4,-14,2,3,INK);
     if(what===1){box(8,-10+n%2*2,8,4,INK);box(8,-9+n%2*2,6,2,skin);}
     if(what===2){box(6,-6,6,4,INK);box(10,-8,6,20,INK);box(12,-6,3,16,'#ffc44d');pill(12,4,14,12,4,INK);pill(14,6,10,8,3,'#ffc44d');for(let k=0;k<2;k++) {const u=(n+k*2)%4*5;box(20+k*4,-6-u,4,4,'#ffe8c2');box(23+k*4,-14-u,2,10,'#ffe8c2');}}
     if(what===4){box(8,-10,26,4,INK);box(8,-9,24,2,'#c98a5a');box(24,-9,4,18,INK);box(25,-9,2,16,'#c98a5a');box(20,8,10,8,INK);box(22,9,6,5,'#e0b080');if(n%2) box(14,-20,4,4,'#fff6e3');}
@@ -578,7 +578,7 @@ const STREET={0:['news','hydrant',1,'dog',0],2:[0,1,'fountain',3,0],3:[3,'snowma
 function market(cam,t){
   const span=960, off=(cam%span+span)%span;
   STREET[theme].forEach((k,i)=>{const X=(([40,250,430,640,800][i]-off)%span+span)%span,x=X>W+80?X-span:X;if(x<-80) return;const f=Math.floor(t*2+i)%2;
-    stamp('stall'+theme+i+f,x,H-96,50,54,()=>{
+    if(mayPaint('stall'+theme+i+f)) stamp('stall'+theme+i+f,x,H-96,50,54,()=>{
       if(k==='fountain'){
         pill(-40,16,80,20,6,INK);pill(-38,18,76,14,5,'#a59a8a');box(-34,18,68,5,'#4fc0d0');box(-5,-14,10,32,INK);box(-3,-12,6,30,'#c9bda8');pill(-20,-18,40,10,4,INK);box(-18,-16,36,5,'#c9bda8');for(const q of [-1,1]) for(let j=0;j<4;j++) box(q*(14+j*3)-1,-10+j*8+(f?2:0),3,5,'#9fe8f0');pill(-5,-32,10,14,4,INK);box(-3,-30,6,10,'#e0433f');return;
       }
