@@ -98,6 +98,7 @@ button.egg{background:none;min-height:0;margin:18px auto;width:max-content;anima
 .stop{width:35.6%;height:9.4%;padding:0 2px;display:flex;align-items:flex-end;justify-content:flex-start;gap:3px;text-align:left}.stop .pic{width:43%;height:auto;flex:none}.stop>span{line-height:1;margin-bottom:5px;padding:3px 6px 5px;background:#2b2038;min-width:42%;box-sizing:border-box}.stop.next>span{background:var(--gold)}.stop.next b{color:var(--dark);text-shadow:none}
 .stop b{display:block;font-size:28px;line-height:.9;color:#fff6e3}.stop .stars{justify-content:flex-start;gap:1px;color:var(--gold)}.stop .stars svg{width:17px;height:auto}
 .stop em{display:block;font-style:normal;font-size:21px;color:var(--dark)}.stop.next>span{box-shadow:0 0 0 3px #2b2038;animation:bob .9s ease-in-out infinite alternate}.stop:disabled{background:none;box-shadow:none;opacity:1}.stop.later .pic{filter:brightness(.45) saturate(.6)}.stop.later b{color:#b9b0dc}.stop.later svg{color:#fff6e3}
+.who{position:absolute;width:33.4%;height:3.1%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:clamp(14px,4.4vw,18px);line-height:1;white-space:nowrap;background:var(--paper);color:var(--dark);box-shadow:0 0 0 2px #2b2038;pointer-events:none}.who.later{background:#4a4070;color:#e4dcfa}
 .gate{left:3%;top:2%;width:42%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:6px 12px 8px;background:var(--paper)!important;color:var(--dark);clip-path:var(--label);font-size:19px;text-align:left;opacity:1!important;color:var(--dark)!important}.gate small{display:block;font-size:16px;color:#8a4b2a;text-transform:none}
 .dock button.lit{background:#ece0ff;color:#2a1a42;box-shadow:inset 0 3px #fff,inset 0 -5px #c6b3ea}.dock .lit small{color:#a8324a}#nav small{display:none}#nav button{min-height:50px}
 .pet5 .buy{overflow:visible}.pet5 .buy span{padding:5px 4px 7px;background:var(--gold);color:var(--dark);font-size:15px;line-height:1;white-space:nowrap;box-shadow:0 0 0 2px #2b2038,inset 0 3px #ffe79a,inset 0 -4px #d98a22}.pet5 .buy small{display:block;font-size:16px;opacity:1}.pet5 .buy:disabled{opacity:1}.pet5 .buy:disabled span{background:#5a4a96;color:#fff6e3;box-shadow:0 0 0 2px #2b2038}
@@ -2420,7 +2421,7 @@ const routePic=(w,at)=>pic('route'+w+'_'+at,354,()=>{
     const [x,y]=ROUTE[i], haze=.06+i*.055, c=q=>mix(q,T.haze,haze), L=x-66, W2=132, wall=c(i%3===1?mix(brick,'#ffd9a8',.18):i%3===2?shade(brick):brick), to=ROUTE_H;
     box(L-2,y,W2+4,to-y,INK);box(L,y,W2,to-y,wall);box(L,y,6,to-y,mix(wall,'#2b2038',.35));
     for(let q=y+22,k=0;q<Math.min(to,y+150);q+=10,k++){box(L,q,W2,2,c(mortar));for(let a=k%2*10+4;a<W2;a+=20) box(L+a,q,2,10,c(mortar));}
-    for(let q=y+30;q<Math.min(to-20,y+130);q+=44) for(const a of [18,56,94]){const on=(a+q+i*7)%5!==1;box(L+a-2,q-2,24,28,INK);box(L+a,q,20,24,on?c(lamp):c('#4a4468'));box(L+a+9,q,2,24,INK);}
+    for(let q=y+42;q<Math.min(to-20,y+130);q+=42) for(const a of [18,56,94]){const on=(a+q+i*7)%5!==1;box(L+a-2,q-2,24,28,INK);box(L+a,q,20,24,on?c(lamp):c('#4a4468'));box(L+a+9,q,2,24,INK);}
     box(L-8,y-2,W2+16,16,INK);box(L-6,y,W2+12,12,c('#c9a585'));box(L-6,y,W2+12,4,c('#e6c8a8'));
   }
   for(let i=0;i<7;i++){                                    // the flight path between them
@@ -2435,7 +2436,7 @@ function levels(w){
     return btn(facePic(i-1,got?'glad':'idle',52)+`<span><b>${i}</b>${locked?ico('lock',2):next?'<em>PLAY</em>':starRow(got,2)}</span>`,()=>start(i),'stop'+(next?' next':locked?' later':''),locked).replace('<button','<button style="left:'+(x-64)/3.6+'%;top:'+(y-60)/ROUTE_H*100+'%"');};
   const gate=world<2?[DISTRICT[world+1][0],()=>levels(world+1)]:['Rebirth',rebirth], ready=world<2?more:canRebirth();
   screen('levels'+world,()=>header('ROUTES')+'<div class="tabs">'+DISTRICT.map(([n],k)=>btn(n,()=>levels(k),k===world?'on':'')).join('')+'</div>'
-    +`<div class="scene route">${routePic(world,Math.max(0,Math.min(9,open)))}${ROUTE.map(stop).join('')}`
+    +`<div class="scene route">${routePic(world,Math.max(0,Math.min(9,open)))}${ROUTE.map(stop).join('')}${ROUTE.map(([x,y],k)=>`<i class="who${world*8+k+1>save.unlocked?' later':''}" style="left:${(x-60)/3.6}%;top:${(y+13)/ROUTE_H*100}%">${CUSTOMERS[world*8+k][0]}</i>`).join('')}`
     +btn(`<span><small>Next up</small>${gate[0]}</span>${ready?ico('play',2):ico('lock',2)}`,gate[1],'gate',!ready)
     +(here<0?'':actor(hoverArt('glad'),30,11,180,here===7?126:ROUTE[here][1]-36,ROUTE_H,'bob'))+'</div>'
     +`<p style="margin:0"><small>${here<0?['Signs and steady hooks','Magnet cranes reel you in fast','Bobbing blimps and glass that breaks'][world]:'Next: '+CARGO[cargoFor(save.unlocked)].name.toLowerCase()+' for '+CUSTOMERS[save.unlocked-1][0]}</small></p>`+btn('Training',train,'two slim'));
