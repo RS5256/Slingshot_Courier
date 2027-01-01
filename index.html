@@ -1066,12 +1066,12 @@ function movePet(){
     for(const o of [p,q]){o.x=Math.max(camX+22,o.x);if(o.x<camX+130&&o.y<hudLow+14) o.y=hudLow+14;}
   }
 }
-function petArt(x,y,name,tilt=0,joy=false,size=.86){                 // x, y = middle. Each kind has its own way of flying, and its own pace
+function petArt(x,y,name,tilt=0,joy=false,size=.78){                 // x, y = middle. Each kind has its own way of flying, and its own pace
   const t=performance.now()+name.length*531+name.charCodeAt(1)*97, n=Math.floor(t/PACE[PETS[name][3]])%4, face=joy?'joy':t%3900<140?'shut':'';
   g.save();g.translate(x,y);g.scale(size,size);smooth(petFrame(name,n,face),0,0,tilt);g.restore();       // a little smaller in flight, so the drone stays the star
 }
 const PACE={chick:60,owl:110,unicorn:110,dragon:120,frog:150,bunny:130,dog:85,cat:140,fox:130,penguin:150};
-const petArts={}, petFly={};
+const petFly={};
 const petFrame=(name,n,face='')=>petFly[name+n+face]=petFly[name+n+face]||outlined(layer(32,32,q=>flyPet(q,name,n,face)),INK);
 function flyPet(x,name,n,face){                            // the whole animal from the side, flying right. n = 0 to 3, one beat of its own movement
   const [,c,belly,look]=PETS[name], S=shade(c), L=lite(c), up=[0,1,2,1][n], sw=[-1,0,1,0][n], flies=['chick','owl','unicorn','dragon'].includes(look);
@@ -1135,10 +1135,6 @@ function flyPet(x,name,n,face){                            // the whole animal f
     if(look==='penguin'){const a=[14,16,18,16][n];R(10,15,3,2,S);R(8,a,4,2,S);}
     const top=look==='frog'?5:6, w=[13,7,3,7][n];R(19,top-3,2,3,'#8a84a8');R(20-(w>>1),top-4,w,1,'#f4f4fa');if(w>9) R(20,top-4,1,1,'#b9b4d0');
   }
-}
-function paintPet(x,y,name,flap){                          // x, y = middle of the body
-  const c=petArts[name+flap]=petArts[name+flap]||outlined(layer(32,32,q=>drawPet(q,name,flap)),INK);
-  if(g===low) smooth(c,x,y); else g.drawImage(c,snap(x)-32,snap(y)-32,64,64);
 }
 function drawPet(x,name,flap){
   const [,c,belly,look]=PETS[name], S=shade(c), L=lite(c);
