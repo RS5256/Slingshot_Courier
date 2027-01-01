@@ -2601,21 +2601,21 @@ function paintDrone(d,colour,spin,f,k=1){                // k = size; drawn at f
   const P=(x,y,w,h,r,c)=>pill(d.x+x*k,d.y+y*k,w*k,h*k,r*k,c), B=(x,y,w,h,c)=>box(snap(d.x+x*k),snap(d.y+y*k),w*k,h*k,c);
   for(const q of [-1,1]){
     P(q*22-4,-16,8,10,2,INK);B(q*22-2,-14,4,8,'#8b86a8');                                                        // rotor post
-    P(q*22-19+spin,-20,38-spin*2,6,3,INK);B(q*22-16+spin,-18,32-spin*2,2,'#f4f4fa');
+    P(q*22-19+spin,-20,38-spin*2,6,3,INK);B(q*22-17+spin,-20,34-spin*2,4,'#ffffff');
     if(f>=0){P(q*14-4,10,8,8+f,3,'#ff7a2f');B(q*14-2,10,4,4+f,'#ffe14d');}                                     // jets
     P(q*14-6,6,12,6,2,INK);B(q*14-4,6,8,4,'#6b6685');
   }
-  P(-28,-10,54,20,10,INK);P(-26,-8,50,16,8,shade(colour));P(-26,-8,50,12,7,colour);                            // long and low, so it looks quick
+  P(-28,-10,54,20,10,INK);P(-26,-8,50,16,8,shade(colour));P(-26,-8,50,10,7,colour);                            // long and low, so it looks quick
   B(-18,-8,18,2,lite(lite(colour)));
   livery((x,y,w,h,c)=>B(x,art(y*.7),w,Math.max(2,art(h*.7)),c),(x,y,w,h,r,c)=>P(x,y<-15?y+5:art(y*.7),w,y<-15?h:Math.max(4,art(h*.75)),r,c),colour);
-  P(2,-10,20,20,10,INK);P(4,-8,16,16,8,'#7fe0ff');
+  P(1,-12,24,24,12,INK);P(3,-10,20,20,10,'#7fe0ff');               // the eye is a little too big for the body, which gives it its charm
   const m=mood==='wow'?1:0, lx=mood==='up'?2:mood==='down'?1:0, ly=mood==='up'?-3:mood==='down'?3:0;                              // its lens is an eye
-  if(mood==='shut'){P(4,-8,16,16,8,shade(colour));B(6,-1,12,2,INK);}
+  if(mood==='shut'){P(3,-10,20,20,10,shade(colour));B(6,-1,12,2,INK);}
   else if(mood==='glad') for(const [a,b] of [[5,1],[7,-1],[9,-3],[11,-3],[13,-1],[15,1]]) B(a,b,3,4,INK);
   else if(mood==='hurt') for(const [a,b] of [[5,-5],[7,-3],[9,-1],[11,1],[7,3],[9,1],[5,5],[13,-1]]) B(a,b,4,3,INK);                    // > squeezed shut
-  else if(mood==='star'){P(4,-8,16,16,8,'#fff3c4');for(const [a,b,w,h] of [[10,-8,3,15],[4,-3,15,4],[7,-5,9,9],[6,3,4,4],[13,3,4,4]]) B(a,b,w,h,'#ff8a1f');B(9,-3,4,4,'#ffe14d');}
-  else{P(5,-7,14,14,7,'#eafcff');P(9-m+lx,-5-m+ly*.6,8+m*2,10+m*2,4,INK);P(10-m+lx,-4-m+ly*.6,6+m*2,8+m*2,3,'#2f5f9a');P(11+lx,-3+ly*.6,4,6,2,INK);B(12+lx,-5+ly*.6,4,4,'#fff');
-    if(mood==='keen'){B(4,-10,16,4,shade(colour));B(4,-6,16,2,INK);}}                                                                  // a determined lid
+  else if(mood==='star'){P(3,-10,20,20,10,'#2f5f9a');for(const [a,b,w,h] of [[10,-8,3,15],[4,-3,15,4],[7,-5,9,9],[6,3,4,4],[13,3,4,4]]) B(a,b,w,h,'#ff8a1f');B(9,-3,4,4,'#ffe14d');}
+  else{P(4,-9,18,18,9,'#eafcff');P(8-m+lx,-6-m+ly*.8,10+m*2,12+m*2,5,INK);P(9-m+lx,-5-m+ly*.8,8+m*2,10+m*2,4,'#2f5f9a');P(10+lx,-3+ly*.8,6,7,3,INK);B(13+lx,-6+ly*.8,4,4,'#fff');
+    if(mood==='keen'){B(3,-12,20,5,shade(colour));B(4,-8,18,2,INK);}}                                                                  // a determined lid
 }
 function panel(x,y,w,h){pill(x,y,w,h,6,'#23222e');pill(x+3,y+3,w-6,h-6,4,'#66718a');pill(x+6,y+6,w-12,h-12,3,'#2f3447');}
 function sprite(name,x,y,px,c){
