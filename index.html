@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 body,button{font-family:"Jersey 25",monospace;font-weight:400;letter-spacing:.02em}
 b,h1,h2,h3{font-weight:400}
 [hidden]{display:none!important}
-canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated}#pad{position:fixed;inset:0;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}#pad input{position:absolute;opacity:0;pointer-events:none}#world{transform-origin:0 0;pointer-events:none;max-width:none}
+canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated}#pad{position:fixed;inset:0;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}#pad input{position:absolute;opacity:0;pointer-events:none}#world{image-rendering:auto;transform-origin:0 0;pointer-events:none;max-width:none}
 #ui{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg) var(--city,none) bottom center/auto 100%;image-rendering:pixelated;text-align:center}
 #box{flex:1;overflow:auto;display:flex;padding:calc(14px + env(safe-area-inset-top,0px)) 0 calc(14px + env(safe-area-inset-bottom,0px))}
 #nav{padding:4px 0 calc(10px + env(safe-area-inset-bottom,0px))}#nav button{width:min(354px,91vw);margin:0 auto;min-height:56px;background:#5a4a96;font-size:26px}#box:has(+#nav:not([hidden])){padding-bottom:10px}
@@ -129,7 +129,9 @@ button.go{background:var(--gold);color:var(--dark)}.tile{position:relative}.tick
 <script>
 const $=id=>document.getElementById(id), cv=$('c'), main=cv.getContext('2d');
 const U=2, buf=document.createElement('canvas'), low=buf.getContext('2d',{alpha:false});buf.id='world';cv.before(buf);  // one art pixel = U world units
-const snap=v=>Math.round(v/U)*U;
+// Art is painted on a grid of U units. While flying, finished pictures are placed on a finer grid, so motion glides instead of ticking from pixel to pixel.
+let grain=U, fine=3;                             // grain = the step things are placed on right now; fine = canvas dots per art pixel
+const snap=v=>Math.round(v/grain)*grain, art=v=>Math.round(v/U)*U;
 let g=main, labels=[];
 const H=700, LEVELS=24;
 // half width, half height, corner radius: used for drawing AND collisions
@@ -261,6 +263,7 @@ function award(id){
 const color=k=>SHOP[k].find(i=>i[0]===save[k])[1];
 
 /* ---------- screen size and pre-drawn background ---------- */
+let detail=3;                                    // drops by itself, mid-flight, on a phone that can't keep up
 let strained=false, beats=0, misses=0, usual=1/60;      // strained = this phone keeps missing frames, so the top layer gets lighter from the next run
 let W=400, scale=1, notch=0;                   // notch = room for the phone's camera, in game units
 function resize(){
@@ -272,7 +275,7 @@ function resize(){
 }
 addEventListener('resize',resize); resize();
 if(window.ResizeObserver) new ResizeObserver(resize).observe($('notch'));
-function layer(w,h,paint){const c=document.createElement('canvas');c.width=w;c.height=h;paint(c.getContext('2d'));return c;}
+function layer(w,h,paint){const c=document.createElement('canvas');c.width=w;c.height=h;const was=grain;grain=U;paint(c.getContext('2d'));grain=was;return c;}
 // lighter (k over 1) or darker (k under 1) version of a colour, remembered so it is only worked out once
 const mix=(c,d,k)=>{const p=q=>[1,3,5].map(i=>parseInt(q.slice(i,i+2),16)),a=p(c),b=p(d);return '#'+a.map((v,i)=>Math.round(v+(b[i]-v)*k).toString(16).padStart(2,'0')).join('');};
 const lite=c=>mix(c,'#fff0b8',.3), shade=c=>mix(c,'#3a1f5c',.3), deep=c=>mix(c,'#2b1440',.55);
@@ -640,13 +643,13 @@ function stepWreck(){                          // the drone spins off, bounces o
   if(w.t%3===0) motes.push({x:w.x,y:w.y-6,vx:-w.vx*.1,vy:-1,c:w.t%2?'#8d87a0':'#ff8a1f',size:8,t:.5,life:.5});
   if(w.y<floor) return;
   w.y=floor;const hard=w.vy;w.vy*=-.42;w.vx*=.62;w.spin*=.5;
-  if(hard>3){burst(w.x,H-34,8,['#d8d0e4','#8d87a0'],4,6,.4);knock(0,Math.min(6,hard*.6),4);hiss('lowpass',1500,300,.12,hard>7?.18:.09);zap('sine',140,55,.12,hard>7?.22:.1);}
+  if(hard>3){burst(w.x,H-34,8,['#d8d0e4','#8d87a0'],4,6,.4);knock(0,Math.min(4,hard*.4),0);hiss('lowpass',1500,300,.12,hard>7?.18:.09);zap('sine',140,55,.12,hard>7?.22:.1);}
   else{w.still=true;w.turn=Math.round(w.turn/Math.PI)*Math.PI+.12;}
 }
 const banner=(msg,note=990)=>{banners.push({msg,t:msg==='RUSH HOUR!'?1:1.5,note});};       // big news gets its own spot, one at a time
 function effects(){
   const dt=1/60;
-  ticks+=dt;recoilX=recoilX>-1?0:recoilX*.84;music();shake=shake<1.5?0:shake*.88;joltX*=-.72;joltY*=-.72;if(Math.abs(joltX)+Math.abs(joltY)<1) joltX=joltY=0;shakeX=(Math.random()-.5)*shake+joltX;shakeY=(Math.random()-.5)*shake+joltY;
+  ticks+=dt;recoilX=recoilX>-1?0:recoilX*.84;music();shake=shake<1.5?0:shake*.88;joltX*=.8;joltY*=.8;if(Math.abs(joltX)+Math.abs(joltY)<.4) joltX=joltY=0;shakeX=Math.sin(ticks*52)*shake*.35+joltX;shakeY=Math.sin(ticks*61)*shake*.35+joltY;      // one push that eases back, with a soft tremble
   for(const b of booms) b.t++;if(booms.length&&booms[0].t>14) booms.shift();
   if(recoil&&++recoil.t>6) recoil=null;if(wreck) stepWreck();wind(state==='play'&&!waiting?gale:0);
   zoom+=((slow>0&&state==='play'&&!training?(combo>2?1.35:1.18):1)-zoom)*.12;
@@ -659,7 +662,7 @@ function effects(){
   const busyWords=rushShow>0||pops.some(q=>!/^\+?\$/.test(q.msg)&&q.t>.25);
   if(banners.length&&state!=='pause'&&!wreck){
     const b=banners[0];
-    if(!b.full&&busyWords&&(b.held=(b.held||0)+dt)<1.2); // let the other words finish first
+    const quest=/quest/i.test(b.msg);if(!b.full&&(busyWords||quest&&rush>0)&&(b.held=(b.held||0)+dt)<(quest?8:1.2)); // let the other words finish first
     else{if(!b.full){if(b.note) beep(b.note,.3);b.full=b.t;} if((b.t-=dt)<=0) banners.shift();}
   }
   // pop-up words stay on screen and never sit on top of each other
@@ -819,7 +822,7 @@ function addRush(n){
   if(ride){rushMeter=Math.min(100,rushMeter+n);return;}      // saved up until you are swinging again
   rushMeter+=n*(1+perk('rush'))*(event&&event.id==='rush'?3:1);
   if(rushMeter<100) return;
-  rushMeter=0;rush=RUSH_TIME;rushBeat=0;hopAt=performance.now();flash=.5;rushShow=.9;buzz(40);for(let i=0;i<22;i++) for(const k of [0,1]) coins.push({x:drone.x+320+i*44,y:240+k*30+Math.sin(i*.55)*60,v:1});progress('rush');
+  rushMeter=0;rush=RUSH_TIME;rushBeat=0;hopAt=performance.now();flash=.16;rushShow=.9;buzz(40);for(let i=0;i<22;i++) for(const k of [0,1]) coins.push({x:drone.x+320+i*44,y:240+k*30+Math.sin(i*.55)*60,v:1});progress('rush');
   [660,880,1175].forEach((f,i)=>beep(f,.2,i*0.09));
 }
 function stepPowers(dt){
@@ -961,11 +964,11 @@ function paintRide(d){
 }
 function smash(s){
   const pay=Math.round(10*cashX());
-  s.broken=true;knock(-5,2,7);tips+=pay;tally.smash+=pay;
-  freeze=.045;buzz(25);hiss('lowpass',2600,500,.18,.24);zap('sine',190,60,.16,.22);zap('square',300,140,.1,.04);
-  boom(s.x+s.w/2,s.y+s.h/2,46,'#ffc928');shards(s.x+s.w/2,s.y+s.h/2,save.quality?9:5,11,['#ff4257','#2b2430','#fff6e3']);
+  s.broken=true;knock(-3,1,2);tips+=pay;tally.smash+=pay;
+  buzz(25);hiss('lowpass',2600,500,.18,.24);zap('sine',190,60,.16,.22);zap('square',300,140,.1,.04);
+  boom(s.x+s.w/2,s.y+s.h/2,30,'#ffc928');shards(s.x+s.w/2,s.y+s.h/2,save.quality?5:3,10,['#ff4257','#2b2430','#fff6e3']);
   burst(s.x+s.w/2,s.y+s.h/2,14,['#ff4257','#fff6e3','#ff8a1f'],7,6,.6);
-  pops.push({x:s.x,y:s.y-15,t:1,msg:'Smash! +$'+pay});
+  pops.push({x:s.x,y:s.y-15,t:.8,msg:'Smash! +$'+pay});
 }
 
 /* ---------- pets ---------- */
@@ -1052,7 +1055,7 @@ function petArt(x,y,name){
 const petArts={};
 function paintPet(x,y,name,flap){                          // x, y = middle of the body
   const c=petArts[name+flap]=petArts[name+flap]||outlined(layer(32,32,q=>drawPet(q,name,flap)),INK);
-  g.drawImage(c,snap(x)-32,snap(y)-32,64,64);
+  if(g===low) smooth(c,x,y); else g.drawImage(c,snap(x)-32,snap(y)-32,64,64);
 }
 function drawPet(x,name,flap){
   const [,c,belly,look]=PETS[name], S=shade(c), L=lite(c);
@@ -1616,7 +1619,8 @@ function spawn(){
 }
 function start(l,isDaily=false,isTraining=false,isEvent=false){
   opened=[];backTo=null;if(!l) visit(isDaily||isEvent?'Daily run':'Infinite');level=l;daily=isDaily;training=isTraining;event=isEvent?weekend():null;ghostRun=[];if(daily){runKey=dayKey();today(runKey);}if(event){runKey='event'+event.key;eventToday();}if(!l&&!isTraining) while(warm.length) THEMES[warm.shift()];            // Infinite passes through all of them
-  if(beats>600){if(misses>beats*.05&&!strained){strained=true;resize();}beats=misses=0;}
+  if(strained) resize();
+  beats=misses=0;
   state='play';reset();hide();ads.load();}
 const restart=()=>event?weekend().on?start(0,false,false,true):weekendRun():daily&&runKey!==dayKey()?dailyRun():start(level,daily,training);
 const runName=()=>training?'Training':level?'Level '+level:event?event.name:daily?'Daily run':'Infinite run';
@@ -1678,7 +1682,7 @@ function release(){
       if((save.boosts||0)<6) pops.push({x:drone.x,y:drone.y-30,t:.7,msg:'Boost!'});
       pulse={x:drone.x,y:drone.y,t:0};squash=.6+power*.6;leanV-=.06;hopAt=performance.now();
       hiss('bandpass',450,1500+power*1900,.2+power*.1,.06+power*.07);zap('triangle',330,500+power*330,.16,.065);zap('sine',165,90,.1,.1);buzz(10+Math.round(power*14));   // the faster, the bigger
-      for(let i=0;i<5+power*6;i++){const k=.25+Math.random()*.45;motes.push({x:drone.x-12,y:drone.y+8,vx:-vx*k+Math.random()*2-1,vy:-vy*k+Math.random()*2-1,c:i%2?'#fff6e3':'#ffe14d',size:5,t:.35,life:.35});}
+      for(let i=0;i<2+power*3;i++){const k=.25+Math.random()*.45;motes.push({x:drone.x-12,y:drone.y+8,vx:-vx*k+Math.random()*2-1,vy:-vy*k+Math.random()*2-1,c:i%2?'#fff6e3':'#ffe14d',size:5,t:.35,life:.35});}
       save.boosts=(save.boosts||0)+1;if(!hook.a.boosted){hook.a.boosted=true;progress('boost');addRush(3);trick(1);}
       if(training&&lesson===1) nextLesson();
     }else hiss('highpass',3200,1400,.05,.05);
@@ -1814,17 +1818,17 @@ function step(){
         pops.push({x:drone.x,y:drone.y-30,t:1,msg:'Saved by the bubble!'});
       }
       if(!s.hit&&hurtT<=0){
-        s.hit=true;s.jolt=ticks;slow=0;knock(-12,-4,11);recoilX=-26;leanV-=.13;zoom=1+.05*calm;hearts--;freeze=.085;tint=.12;heartPop=1;
-        {const near=gapTo(drone,DRONE,s)<=gapTo(pack,CARGO[kind].shape,s)?drone:pack, cx=Math.max(s.x,Math.min(s.x+s.w,near.x)), cy=Math.max(s.y,Math.min(s.y+s.h,near.y));boom(cx,cy,30,'#ff8a1f');shards(cx,cy,save.quality?5:3,-5,['#ff4257','#fff6e3','#ffc928']);}
+        s.hit=true;s.jolt=ticks;slow=0;knock(-8,-2,4);recoilX=-16;leanV-=.13;hearts--;freeze=.05;tint=.12;heartPop=1;
+        {const near=gapTo(drone,DRONE,s)<=gapTo(pack,CARGO[kind].shape,s)?drone:pack, cx=Math.max(s.x,Math.min(s.x+s.w,near.x)), cy=Math.max(s.y,Math.min(s.y+s.h,near.y));boom(cx,cy,22,'#ff8a1f');shards(cx,cy,3,-5,['#ff4257','#fff6e3','#ffc928']);}
         drone.px=drone.x-(drone.x-drone.px)*(.75+.1*save.up.bumper);drone.py+=3;              // knocked back and up, so it is felt but never fatal by itself
         hiss('lowpass',2600,500,.16,.28);zap('sine',180,48,.24,.34);zap('triangle',400,170,.16,.12);burst(drone.x+14,drone.y+8,12,['#fff6e3','#ffc928','#ff8a1f'],6);if(kind==='fragile') cond=Math.max(0,cond-25+6*save.up.bumper);hurtT=1;combo=0;style=0;buzz([45,35,35]);
         if(hearts<=0) return end(false);
       }
       s.near=true;
     }else if(!s.near&&gp<30&&pack.x>s.x+s.w){
-      s.near=true; if(!unstoppable()&&combo===2){slow=.3;slowTo=.4;}      // one short beat on the third in a row, so good flying never feels slow
+      s.near=true; 
        const bonus=Math.round((5+2*save.up.bonus)*Math.min(++combo,5)*cashX()*(1+perk('close')));addRush(10); tips+=bonus;tally.close+=bonus;tally.calls++; beep(tone5(587,combo),.14);beep(tone5(587,combo+2),.16,.07);hiss('bandpass',2600,700,.16,.12);
-      pops.push({x:s.x,y:s.y-15,t:1,msg:'Close! +$'+bonus});progress('skim');trick(2);save.rec.skims++;save.rec.combo=Math.max(save.rec.combo,combo);if(combo>=5) award('combo');if(combo===3) progress('streak');
+      pops.push({x:s.x,y:s.y-15,t:.8,msg:'Close! +$'+bonus});progress('skim');trick(2);save.rec.skims++;save.rec.combo=Math.max(save.rec.combo,combo);if(combo>=5) award('combo');if(combo===3) progress('streak');
     }
   }
   if(save.quality){trail.push([drone.x,drone.y,tick++]); if(trail.length>22) trail.shift();}
@@ -1905,10 +1909,10 @@ const drawHopTip=()=>{if((save.hops||0)<9) bold('Tap when it lands!',W/2,H*.4,24
 function crash(){                              // package bursts apart
   const vx=drone.x-drone.px, vy=drone.y-drone.py, street=Math.max(pack.y,drone.y)>H-60;
   wrecked=true;wreck={x:drone.x,y:Math.min(drone.y,H-44),vx:street?vx*.7:-vx*.35,vy:street?-Math.min(7,3+Math.abs(vy)*.4):-5,turn:lean,spin:street?.16:-.2,t:0,still:false};
-  freeze=.1;knock(street?-3:-12,street?12:0,16);zoom=1+.1*calm;buzz([60,30,110]);
-  hurtT=recoilX=rushShow=0;banners=[];pops=[];boom(wreck.x,street?H-40:wreck.y,54,'#ff8a1f');shards(wreck.x,wreck.y,6,5,['#8d87a0','#5d5878',color('drone')]);
+  freeze=.07;knock(street?-3:-8,street?9:0,6);zoom=1+.04*calm;buzz([60,30,110]);
+  hurtT=recoilX=rushShow=0;banners=[];pops=[];boom(wreck.x,street?H-40:wreck.y,36,'#ff8a1f');shards(wreck.x,wreck.y,4,5,['#8d87a0','#5d5878',color('drone')]);
   burst(pack.x,Math.min(pack.y,H-40),16,['#fff6e3','#ffc928','#ff8a1f'],9,8,.45);
-  if(street) for(let i=0;i<14;i++) motes.push({x:wreck.x,y:H-36,vx:(i%2?1:-1)*(3+Math.random()*9),vy:-Math.random()*1.6,c:i%3?'#d8d0e4':'#8d87a0',size:12,t:.55,life:.55});      // dust along the street
+  if(street) for(let i=0;i<8;i++) motes.push({x:wreck.x,y:H-36,vx:(i%2?1:-1)*(3+Math.random()*9),vy:-Math.random()*1.6,c:i%3?'#d8d0e4':'#8d87a0',size:12,t:.55,life:.55});      // dust along the street
   hiss('lowpass',3200,200,.38,.36);zap('sine',160,36,.42,.42);zap('square',320,80,.26,.06);hiss('highpass',2500,4500,.09,.08,.16);hiss('highpass',3000,5000,.07,.05,.3);
   for(let i=0;i<30;i++) bits.push({x:pack.x,y:Math.min(pack.y,H-45),vx:Math.random()*10-5,vy:-Math.random()*9,c:i%3?cargoColor():'#fff1c9'});
 }
@@ -2408,7 +2412,7 @@ function droneArt(d,colour=color('drone'),still=false){
   const paint=()=>paintDrone({x:0,y:0},white?'#ffffff':colour,spin*5,f*3);
   const art=gold?goldArt(spin,f,white,look)      // Rush Hour: bigger and golden
     :picture('drone'+colour+spin+f+white+look,54,36,paint,'#fff6e3');
-  turned(art,d.x,d.y,!d.main?0:wreck?wreck.turn:lean);      // it leans into its flight path, and tumbles after a crash
+  smooth(art,d.x,d.y,!d.main?0:wreck?wreck.turn:lean);      // it leans into its flight path, and tumbles after a crash
   mood='';
 }
 function paintDrone(d,colour,spin,f,k=1){                // k = size; drawn at full detail, not enlarged
@@ -2696,10 +2700,10 @@ function bubble(msg,x,y){                                  // speech bubble, bot
   rows.forEach((l,i)=>text(l,m,y-h+24+i*22,18,'#2a1a12','center',true));
 }
 function drawCargo(q,turn=0){
-  const p={x:snap(q.x),y:snap(q.y)};
+  const p=g===low?q:{x:snap(q.x),y:snap(q.y)};
   if(!(handoff&&handoff.caught))glow(p.x,p.y,48,'#fff0a0',.8+Math.sin(performance.now()/220)*.12,false);g.globalAlpha=hurtT>0?.45:1; // soft glow so it stands out
   const c=cargoColor(), crack=kind==='fragile'?(cond<35?2:cond<70?1:0):0, flap=kind==='chicken'?Math.floor(performance.now()/120)%2:0;
-  const put=turn?(...a)=>{const art=picture(a[0],a[3],a[4],a[5]);g.save();g.translate(a[1],a[2]);g.rotate(turn);g.drawImage(art,-a[3],-a[4],a[3]*2,a[4]*2);g.restore();}:stamp;
+  const put=g===low?(...a)=>{const art=picture(a[0],a[3],a[4],a[5]);smooth(art,a[1],a[2],turn);}:stamp;
   put('cargo'+[kind,c,crack,flap],p.x,p.y,24,24,()=>{
     if(kind==='ball'){
       dot(0,0,16,INK);dot(0,0,14,shade(c));dot(2,-2,12,c);pill(-2,-10,8,4,2,lite(lite(c)));for(const [a,b] of [[4,-6],[8,0],[0,0]]) box(a,b,4,4,INK);
@@ -2728,45 +2732,49 @@ function picture(key,rx,ry,paint,edge){                         // rx, ry = room
   return c;
 }
 function stamp(key,x,y,rx,ry,paint,edge){g.drawImage(picture(key,rx,ry,paint,edge),snap(x)-rx,snap(y)-ry,rx*2,ry*2);}
-// A solid turn: the whole picture rotates as one piece, in small steps, so its shape never bends or stretches
-function turned(c,x,y,angle){
-  const w=c.width*U,h=c.height*U,q=Math.round(angle*24)/24;
-  if(!q) return g.drawImage(c,snap(x)-w/2,snap(y)-h/2,w,h);
-  g.save();g.translate(snap(x),snap(y));g.rotate(q);g.drawImage(c,-w/2,-h/2,w,h);g.restore();
+// The drone, the parcel and the pets glide and turn freely. Their pixels are first blown up, hard-edged, then placed
+// with soft edges, so each one is a solid little square that moves smoothly and never redraws itself.
+const big=new WeakMap();
+function smooth(c,x,y,angle=0){
+  let q=big.get(c);if(!q){q=layer(c.width*6,c.height*6,k=>{k.imageSmoothingEnabled=false;k.drawImage(c,0,0,c.width*6,c.height*6);});big.set(c,q);}
+  const w=c.width*U,h=c.height*U;
+  g.save();g.translate(x,y);if(angle) g.rotate(angle);g.imageSmoothingEnabled=true;g.drawImage(q,-w/2,-h/2,w,h);g.restore();
 }
 function box(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h);}
 // Rounded shapes built from square pixels, row by row, to the same size as the hitbox
 function pill(x,y,w,h,rad,c){
   g.fillStyle=c;
-  const x0=snap(x),y0=snap(y),W2=Math.max(U,snap(w)),H2=Math.max(U,snap(h)),R=Math.min(rad,W2/2,H2/2);
+  const x0=snap(x),y0=snap(y),W2=Math.max(U,art(w)),H2=Math.max(U,art(h)),R=Math.min(rad,W2/2,H2/2);
   for(let j=0;j<H2;j+=U){
     const e=Math.max(0,R-(j+U/2),(j+U/2)-(H2-R));
-    const cut=e?snap(R-Math.sqrt(Math.max(0,R*R-e*e))):0;
+    const cut=e?art(R-Math.sqrt(Math.max(0,R*R-e*e))):0;
     g.fillRect(x0+cut,y0+j,W2-cut*2,U);
   }
 }
 function dot(x,y,r,c){pill(x-r,y-r,r*2,r*2,r,c);}
 function line(x,y,a,b,c,w){                                // neighbouring squares in a row or column become one rectangle
-  g.fillStyle=c;const size=Math.max(U,snap(w)),n=Math.ceil(Math.hypot(a-x,b-y)/U)||1;
-  let sx=snap(x),sy=snap(y),ex=sx,ey=sy;
+  g.fillStyle=c;const size=Math.max(U,art(w)),n=Math.ceil(Math.hypot(a-x,b-y)/U)||1;
+  const x0=snap(x),y0=snap(y);let sx=x0,sy=y0,ex=sx,ey=sy;
   const put=()=>g.fillRect(Math.min(sx,ex),Math.min(sy,ey),Math.abs(ex-sx)+size,Math.abs(ey-sy)+size);
   for(let i=1;i<=n;i++){
-    const px=snap(x+(a-x)*i/n),py=snap(y+(b-y)*i/n);
+    const px=x0+art((a-x)*i/n),py=y0+art((b-y)*i/n);
     if(px===ex&&py===ey) continue;
     if(px===sx&&ex===sx||py===sy&&ey===sy){ex=px;ey=py;} else{put();sx=ex=px;sy=ey=py;}
   }
   put();
 }
+// ropes turn all the time, so they are drawn as one clean line instead of a staircase that keeps changing
+function cord(pts,c,w){g.strokeStyle=c;g.lineWidth=w;g.lineJoin=g.lineCap='round';g.beginPath();for(const [x,y] of pts) g.lineTo(x,y);g.stroke();}
 function plate(x,y,w,h,c,alpha=1){                         // notched panel for the sharp top layer, drawn in one go
   const n=5;g.globalAlpha*=alpha;g.fillStyle=c;g.beginPath();
   for(const [a,b] of [[n,0],[w-n,0],[w-n,n],[w,n],[w,h-n],[w-n,h-n],[w-n,h],[n,h],[n,h-n],[0,h-n],[0,n],[n,n]]) g.lineTo(x+a,y+b);
   g.fill();g.globalAlpha/=alpha;
 }
-function ring(x,y,r,c){g.fillStyle=c;for(let i=0;i<24;i++) g.fillRect(snap(x+Math.cos(i/3.82)*r),snap(y+Math.sin(i/3.82)*r),U,U);}
+function ring(x,y,r,c){g.fillStyle=c;const x0=snap(x),y0=snap(y);for(let i=0;i<24;i++) g.fillRect(x0+art(Math.cos(i/3.82)*r),y0+art(Math.sin(i/3.82)*r),U,U);}
 let rim=false;
 function text(t,x,y,s,c,al='center',flat=false){
   // words inside the world are saved and drawn later, so they stay sharp
-  if(g===low){const m=g.getTransform();labels.push([t,(m.a*x+m.e)*U,(m.d*y+m.f)*U,s,c,al,flat]);return;}
+  if(g===low){const m=g.getTransform();labels.push([t,(m.a*x+m.e)*U/fine,(m.d*y+m.f)*U/fine,s,c,al,flat]);return;}
   g.textAlign=al;g.font=`${Math.round(Math.max(16,s*1.2))}px "Jersey 25",monospace`;
   if(!flat){g.fillStyle='#1d1836';if(rim) for(const [a,b] of [[-2,0],[2,0],[0,-2],[-2,3],[2,3]]) g.fillText(t,x+a,y+b);g.fillText(t,x,y+2);g.fillText(t,x+1,y+1);}
   g.fillStyle=c;g.fillText(t,x,y);
@@ -2809,15 +2817,15 @@ const wipe=()=>{main.setTransform(1,0,0,1,0,0);main.clearRect(0,0,cv.width,cv.he
 function draw(a){
   const cam=oldCam+(camX-oldCam)*a;                      // blend between physics steps
   const cs=snap(cam);                                    // the drone and its friends are placed against the screen, so they never shiver as the city slides by
-  const at=p=>({x:cs+snap(p.ox+(p.x-p.ox)*a-cam),y:p.oy+(p.y-p.oy)*a});
-  const d=wreck?{x:cs+snap(wreck.x-cam),y:wreck.y}:at(drone), p=at(pack), rope=color('rope');
-  if(recoilX){const q=snap(recoilX);d.x+=q;p.x+=q;}
+  const at=p=>({x:cs+p.ox+(p.x-p.ox)*a-cam,y:p.oy+(p.y-p.oy)*a});
+  const d=wreck?{x:cs+wreck.x-cam,y:wreck.y}:at(drone), p=at(pack), rope=color('rope');
+  if(recoilX){d.x+=recoilX;p.x+=recoilX;}
   const bw=Math.ceil(W/U), bh=Math.ceil(H/U);
-  if(buf.width!==bw||buf.height!==bh){buf.width=bw;buf.height=bh;}
+  fine=Math.min(detail,save.quality?3:2);if(buf.width!==bw*fine||buf.height!==bh*fine){buf.width=bw*fine;buf.height=bh*fine;}
   const span=bw*U/W*100+'%';if(span!==worldWide) buf.style.width=worldWide=span;
   orderCard();
   g=low;labels=[];g.imageSmoothingEnabled=false;
-  g.setTransform(1/U,0,0,1/U,0,0);
+  g.setTransform(fine/U,0,0,fine/U,0,0);grain=U/fine;
   if(state==='menu'&&shown==='home'){                     // the title picture replaces the whole world
     titleScene();edgeColour(THEMES[0].top);
     g=main;wipe();zoomWorld(1);return;
@@ -2906,11 +2914,11 @@ function draw(a){
   if(bestAt>=50) drawFlag();
   drawWeather(snap(cam));
   if(gale>.35&&save.quality&&state==='play'&&!waiting&&!ride&&!rushing){       // streaks of air at high speed
-    g.globalAlpha=(gale-.35)*.55;
-    for(let i=0;i<9;i++){const w=40+i%3*26;box(cs+snap(W+60-(clock*(1500+i%4*260)+i*173)%(W+220)),snap(96+(i*211)%430),w,U,'#fff6e3');}
+    g.globalAlpha=(gale-.35)*.35;
+    for(let i=0;i<5;i++){const w=40+i%3*26;box(cs+snap(W+60-(clock*(1500+i%4*260)+i*173)%(W+220)),snap(96+(i*211)%430),w,U,'#fff6e3');}
     g.globalAlpha=1;
   }
-  if(pulse){const k=pulse.t/12;if(k<1) for(let i=0;i<20;i++){const a=i*.314,q=8+k*40;{const w=k<.35?10:k<.7?6:4;box(snap(pulse.x+Math.cos(a)*q-w/2),snap(pulse.y+Math.sin(a)*q-w/2),w,w,k<.35?'#ffe14d':'#fff6e3');}}}
+  if(pulse){const k=pulse.t/12;if(k<1) for(let i=0;i<20;i++){const a=i*.314,q=8+k*40;{const w=k<.35?6:4;box(snap(pulse.x+Math.cos(a)*q-w/2),snap(pulse.y+Math.sin(a)*q-w/2),w,w,'#fff6e3');}}}
   if(!handoff&&!wreck) drawTrail(d);                               // behind the pets, so the flame never covers a face
   if(!training) for(let i=save.team.length;i--;){
     const q=at(flock[i]), h=(performance.now()-hopAt-i*50)/240;petArt(q.x,q.y-(h>0&&h<1?Math.sin(h*Math.PI)*12:0),save.team[i]);
@@ -2930,17 +2938,17 @@ function draw(a){
     const len=Math.hypot(hx-d.x,hy-d.y)||1, loose=Math.max(0,1-hook.t/.24), wave=loose*loose*13*Math.cos(hook.t*48);
     if(wave>1||wave<-1){                                   // it ripples, then snaps tight
       const nx=-(hy-d.y)/len*wave, ny=(hx-d.x)/len*wave, pts=[];for(let i=0;i<=8;i++){const q=i/8,b=Math.sin(q*Math.PI*2)*(1-q*.4);pts.push([d.x+(hx-d.x)*q+nx*b,d.y+(hy-d.y)*q+ny*b]);}
-      for(const [o,c,w] of [[1,INK,6],[0,rope,3]]) for(let i=0;i<8;i++) line(pts[i][0]-o,pts[i][1],pts[i+1][0]-o,pts[i+1][1],o||hook.t<.07||hook.t>.13?c:'#fff',w);          // and flashes as it takes the weight
-    }else{line(hx-1,hy,d.x-1,d.y,INK,6);line(hx,hy,d.x,d.y,hook.t>.07&&hook.t<.13?'#fff':rope,3);}
+      cord(pts,INK,7);cord(pts,hook.t<.07||hook.t>.13?rope:'#fff',3.5);          // and flashes as it takes the weight
+    }else{cord([[hx,hy],[d.x,d.y]],INK,7);cord([[hx,hy],[d.x,d.y]],hook.t>.07&&hook.t<.13?'#fff':rope,3.5);}
     if(hook.t<.18) ring(hook.a.x,hook.a.y,8+hook.t*70,'#fff');
   }
   if(recoil&&!hook){                                       // let go: the line whips back to the drone
     const q=1-(recoil.t+1)/8, x=d.x+(recoil.x-d.x)*q, y=d.y+(recoil.y-d.y)*q+Math.sin(q*Math.PI)*34;
-    for(const [o,c,w] of [[1,INK,6],[0,rope,3]]){line(d.x-o,d.y,(d.x+x)/2-o,(d.y+y)/2+14,c,w);line((d.x+x)/2-o,(d.y+y)/2+14,x-o,y,c,w);}
+const pts=[[d.x,d.y],[(d.x+x)/2,(d.y+y)/2+14],[x,y]];cord(pts,INK,7);cord(pts,rope,3.5);
   }
   if(!wrecked){                                       // tether with a slight sag
     const mx=(d.x+p.x)/2,my=(d.y+p.y)/2+4;
-    if(!handoff&&(!ride||ride.out||ride.type==='duck')){line(d.x,d.y,mx,my,'#fff',3);line(mx,my,p.x,p.y,'#fff',3);}
+    if(!handoff&&(!ride||ride.out||ride.type==='duck'))cord([[d.x,d.y],[mx,my],[p.x,p.y]],'#fff',3.5);
   }
   if(!wrecked&&!ride){glow(d.x,d.y+18,th.night?64:44,'#ff9a3c',th.night?.55:.3);
     if(th.night&&!rushing){const q=d.x+18,w=d.y-2;g.fillStyle='#bfeaff';for(const [l,a] of [[190,.05],[130,.06],[74,.08]]){g.globalAlpha=a;g.beginPath();g.moveTo(q,w-3);g.lineTo(q+l,w-l*.1);g.lineTo(q+l,w+l*.34);g.lineTo(q,w+5);g.fill();}g.globalAlpha=1;}}      // headlight after dark
@@ -2956,13 +2964,13 @@ function draw(a){
   g.globalAlpha=hurtT>0?.45:1;
   if(!wrecked){
     const hang=handoff||ride&&!ride.out||kind==='chicken'?0:Math.max(-.7,Math.min(.7,Math.atan2(d.x-p.x,Math.max(8,p.y-d.y))));       // the parcel swings with its line
-    drawCargo(p,Math.round(hang*8)/8);if(handoff&&handoff.caught) fingers(snap(p.x),snap(p.y),16,LOOKS[training?CUSTOMERS.length:level-1]);
+    drawCargo(p,hang);if(handoff&&handoff.caught) fingers(snap(p.x),snap(p.y),16,LOOKS[training?CUSTOMERS.length:level-1]);
   }
   g.globalAlpha=1;
   if(hop) drawHop();
   for(const b of booms){
-    const q=b.size;if(b.t<4){const w=q*(.55+b.t*.12);for(let i=0;i<4;i++){const a=i*.785+.4;line(b.x-Math.cos(a)*w,b.y-Math.sin(a)*w,b.x+Math.cos(a)*w,b.y+Math.sin(a)*w,b.c,8);line(b.x-Math.cos(a)*w*.8,b.y-Math.sin(a)*w*.8,b.x+Math.cos(a)*w*.8,b.y+Math.sin(a)*w*.8,'#fff',4);}dot(b.x,b.y,w*.5,b.c);dot(b.x,b.y,w*.4,'#fff');}
-    else{const k=(b.t-3)/12, w=k<.4?8:k<.7?6:4;for(let i=0;i<18;i++){const a=i*.349;box(snap(b.x+Math.cos(a)*q*(.7+k)-w/2),snap(b.y+Math.sin(a)*q*(.7+k)-w/2),w,w,k<.5?'#fff6e3':b.c);}}
+    const q=b.size;if(b.t<3){const w=q*(.55+b.t*.12);for(let i=0;i<4;i++){const a=i*.785+.4;line(b.x-Math.cos(a)*w,b.y-Math.sin(a)*w,b.x+Math.cos(a)*w,b.y+Math.sin(a)*w,b.c,8);line(b.x-Math.cos(a)*w*.8,b.y-Math.sin(a)*w*.8,b.x+Math.cos(a)*w*.8,b.y+Math.sin(a)*w*.8,'#fff',4);}dot(b.x,b.y,w*.5,b.c);dot(b.x,b.y,w*.4,'#fff');}
+    else{const k=(b.t-3)/12, w=k<.5?6:4;for(let i=0;i<14;i++){const a=i*.449;box(snap(b.x+Math.cos(a)*q*(.7+k)-w/2),snap(b.y+Math.sin(a)*q*(.7+k)-w/2),w,w,k<.5?'#fff6e3':b.c);}}
   }
   for(const b of bits) if(b.y<H+20) dot(b.x,b.y,b.r||4,b.c);
   for(const m of motes){const q=Math.max(U,snap(m.size*m.t/m.life));box(snap(m.x),snap(m.y),q,q,m.c);}
@@ -2991,7 +2999,7 @@ function draw(a){
   // words and panels change slowly, so they are redrawn less often than the world
   const wait=labels.length||zoom>1.004||worldZoom||state!=='play'?1:rushShow>0?1:pops.length||banners.length?2:3;
   if(++sharpAge<wait&&!sharpNow) return;
-  sharpAge=0;sharpNow=false;
+  sharpAge=0;sharpNow=false;grain=U;
   g=main;wipe();g.imageSmoothingEnabled=false;
   g.setTransform(scale,0,0,scale,0,0);
   const zx=p.x-cam, zy=p.y;                              // zoom toward the package
@@ -3002,7 +3010,7 @@ function draw(a){
   if(state==='menu') return;
   for(const q of pops) if(q.sx!==undefined&&rushShow<=0){ // words bounce in, then float up
     const k=q.age<.07?.6+q.age*8:q.age<.15?1.16-(q.age-.07)*2:1;
-    bold(q.msg,q.sx,q.sy,21*k*Math.min(1,q.t*8),'#ffe14d');
+    bold(q.msg,q.sx,q.sy,18*k*Math.min(1,q.t*8),'#ffe14d');
   }
   spell();
   g.translate(0,notch);                                  // keep the score clear of the camera
@@ -3027,17 +3035,17 @@ function draw(a){
   const done=training?lesson/LESSONS.length:level?Math.min(1,Math.max(0,(drone.x-100)/(goal-100))):0;
   if(level){box(bx-2,20,bw2+4,14,'#8f84c4');box(bx,22,bw2,10,'#1d1836');if(done>.02) box(bx+2,24,(bw2-4)*done,6,'#ffc44d');
     const ix=bx+(bw2-4)*done;stamp('hudbox'+cargoColor(),ix+2,27,12,12,()=>{pill(-10,-10,20,20,3,'#fff6e3');pill(-8,-8,16,16,2,cargoColor());box(-2,-8,4,16,'#6b4428');});   // your package
-    if(state==='play'&&goal<Infinity){                     // who it is for, and how far
+    if(state==='play'&&goal<Infinity&&!training&&drone.x>=500&&(drone.x<1500||goal-drone.x<1500)){                     // who it is for, and how far
       const far=' '+Math.max(0,Math.ceil((goal-drone.x)/10))+' m', name=customer()[0], t=(name.length>10?name.split(' ').pop():name)+far, tx=bx+bw2/2;
-      text(t,tx-6,74,15,'#fff6e3');const tw=g.measureText(t).width/2;sprite('play',tx+tw,62,2,'#ffd23f');
+      text(t,tx-6,54,15,'#fff6e3');const tw=g.measureText(t).width/2;sprite('play',tx+tw,42,2,'#ffd23f');
     }}
   const ahead=!level&&state==='play'&&stops.find(o=>o.state==='wait'&&o.x>drone.x);
   if(ahead){                                             // next rooftop customer
     const name=CUSTOMERS[ahead.who][0], t=(name.length>10?name.split(' ').pop():name)+' '+Math.ceil((ahead.x-drone.x)/10)+' m', tx=bx+bw2/2;
     text(t,tx-6,40,15,'#fff6e3');const tw=g.measureText(t).width/2;sprite('play',tx+tw,28,2,'#ffd23f');
   }
-  if(level) text(training?'TRAINING':'LEVEL '+level,bx+bw2/2,52,16,'#d8d0f4');
-  if(third) text(CARGO[kind].name+(kind==='fragile'?' '+Math.round(cond)+'%':''),bx+bw2/2,(who2?92:70)-up*2,15,'#ffd23f');
+  if(level&&(training||waiting||drone.x<500)) text(training?'TRAINING':'LEVEL '+level,bx+bw2/2,54,16,'#d8d0f4');
+  if(third) text(CARGO[kind].name+(kind==='fragile'?' '+Math.round(cond)+'%':''),bx+bw2/2,(who2?76:70)-up*2,15,'#ffd23f');
   rim=false;
   }
   let tip=waiting?(ride?RIDES[ride.type].tip:'Tap and hold to swing'):ride&&!ride.out&&(save.rides||0)<7&&ride.left>RIDES[ride.type].time*60-150?RIDES[ride.type].tip:'';
@@ -3063,13 +3071,17 @@ function loop(now){
   const real=Math.min(.1,(now-last)/1000);last=now;
   if(state==='play'&&!waiting&&real>0){                   // compared with this screen's own rhythm, so Low Power Mode doesn't count
     usual+=(real-usual)*(real<usual?.2:.1);beats++;if(real>usual*1.7) misses++;
+    if(beats>=180){if(misses>beats*.07||usual>.0205&&usual<.031){if(detail>1) detail--; else strained=true;}beats=misses=0;}
   }
-  if(state==='play') slow=Math.max(0,slow-real);
-  fxTime+=real*(wreck&&wreck.t<8?.4:1);while(fxTime>=1/60){effects();fxTime-=1/60;}
-  if(freeze>0) freeze-=real;                              // hit-stop: the world holds its breath
-  else acc+=real*(slow>0?slowTo:1);                       // slow motion during a close call
-  while(acc>=1/60){step();acc-=1/60;}
-  if(worldVisible()) draw(Math.min(1,acc*60));
+  // screens tick evenly but report it unevenly, which would make everything tremble: use the true beat when it is close
+  let beat=real;for(const b of [1/60,1/120,1/30]) if(Math.abs(real-b)<b*.2) beat=b;
+  if(state==='play') slow=Math.max(0,slow-beat);
+  fxTime+=beat*(wreck&&wreck.t<8?.4:1);while(fxTime>=1/60-1e-4){effects();fxTime-=1/60;}
+  if(freeze>0) freeze-=beat;                              // hit-stop: the world holds its breath
+  else acc+=beat*(slow>0?slowTo:1)+(beat===1/60&&!slow?(.9/60-acc%(1/60))*.02:0);          // and show the newest moment, not the last one
+                       // slow motion during a close call
+  while(acc>=1/60-1e-4){step();acc-=1/60;}
+  if(worldVisible()) {draw(Math.max(0,Math.min(1,acc*60)));grain=U;}
 }
 document.documentElement.style.setProperty('--city','url('+layer(504,350,x=>{   // dim night skyline behind the menus
   x.imageSmoothingEnabled=false;const T=THEMES[1];
