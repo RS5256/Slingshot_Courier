@@ -357,7 +357,7 @@ const THEMES=[['#5b4bb5','#f2728a','#ffd99a','#b8808a','#9a4f3f','#7c3c34','#ffd
   ['#170a38','#561d7c','#ff5fa0','#3c1f63','#2a1a4c','#1f1239','#7fe0ff'],
   ['#4a3a9c','#ff7f9a','#ffd98a','#a86a9a','#2a1a4c','#1f1239','#7fe0ff'],
   ['#071a30','#14506a','#3f9a94','#173f58','#a8553a','#7f3f34','#ffe9b0']]
-  .map(([a,b,c,farCol,brick,mortar,win],i)=>()=>({top:a,sky:makeSky(a,b,c),far:city(72,300,farCol,'',win,c,i===1||i===5||i===7),near:city(96,110,brick,mortar,win,farCol,false,i===4||i===7?paintDocks:i===5||i===6?paintNeon:null,i===7?.34:0)}));
+  .map(([a,b,c,farCol,brick,mortar,win],i)=>()=>({top:a,sky:makeSky(a,b,c),far:city(72,300,farCol,'',win,c,i===1||i===5||i===7),near:city(96,110,brick,mortar,win,farCol,false,i===4||i===7?paintDocks:i===5||i===6?paintNeon:null,[0,0,0,0,0,.26,.1,.34][i])}));
 THEMES.forEach((paint,i)=>{let done;Object.defineProperty(THEMES,i,{get:()=>done=done||paint()});});   // each painted on first use
 for(const i of [2,3,4,5,6,7]) setTimeout(()=>THEMES[i],1500+i*400);
 let theme=0;
@@ -436,7 +436,7 @@ function effects(){
   const held=state==='pause'||state==='play'&&waiting;     // nothing moves while the game is held
   if(!held) for(const q of pops){
     if(q.sx===undefined){
-      if(q.msg==='Boost!') for(const o of pops) if(o!==q&&o.msg===q.msg) o.t=0;       // one at a time
+      {const sort=m=>/^(Smash|Close)/.test(m)?'hit':m;for(const o of pops) if(o!==q&&sort(o.msg)===sort(q.msg)) o.t=0;}       // one at a time
       q.age=0;{const m=Math.min(W/2,q.msg.length*6+8);q.sx=Math.max(m,Math.min(W-m,q.x-camX));}q.sy=Math.max(150,q.y);if(q.sy<230){const m=Math.min(W/2,q.msg.length*6+8);q.sx=Math.min(W-m,Math.max(122+m,q.sx));}      // clear of the score
       for(let again=true,n=0;again&&n++<6;){again=false;for(const o of pops) if(o!==q&&o.sx!==undefined&&Math.abs(o.sx-q.sx)<130&&Math.abs(o.sy-q.sy)<24){q.sy=o.sy-26;again=true;}}
       if(q.sy<120) q.sy=q.y+40;
@@ -444,7 +444,7 @@ function effects(){
     q.age+=dt;q.t-=dt;q.sy-=.35;
   }
   if(pops.some(q=>q.t<=0)) pops=pops.filter(q=>q.t>0);
-  if(pops.length>3) pops.splice(0,pops.length-3);
+  if(pops.length>2) pops.splice(0,pops.length-2);
 }
 
 /* ---------- special deliveries ---------- */
