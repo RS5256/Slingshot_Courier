@@ -12,7 +12,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--
 body,button{font-family:"Jersey 25",monospace;font-weight:400;letter-spacing:.02em}
 b,h1,h2,h3{font-weight:400}
 [hidden]{display:none!important}
-canvas{display:block;width:100%;height:100%;touch-action:none;image-rendering:pixelated}
+canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated}#world{transform-origin:0 0;pointer-events:none;max-width:none}
 #ui{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg) var(--city,none) bottom center/auto 100%;image-rendering:pixelated;text-align:center}
 #box{flex:1;overflow:auto;display:flex;padding:calc(14px + env(safe-area-inset-top,0px)) 0 calc(14px + env(safe-area-inset-bottom,0px))}
 #nav{display:none}
@@ -122,8 +122,8 @@ button.go{background:var(--gold);color:var(--dark)}.tile{position:relative}.tick
 <div id="order" hidden></div>
 <div id="ui"><div id="box"></div><nav id="nav"></nav></div>
 <script>
-const $=id=>document.getElementById(id), cv=$('c'), main=cv.getContext('2d',{alpha:false});
-const U=2, buf=document.createElement('canvas'), low=buf.getContext('2d');  // one art pixel = U world units
+const $=id=>document.getElementById(id), cv=$('c'), main=cv.getContext('2d');
+const U=2, buf=document.createElement('canvas'), low=buf.getContext('2d',{alpha:false});buf.id='world';cv.before(buf);  // one art pixel = U world units
 const snap=v=>Math.round(v/U)*U;
 let g=main, labels=[];
 const H=700, LEVELS=24;
@@ -156,7 +156,14 @@ for(const k in SHOP){
   if(!save.owned.includes(SHOP[k][0][0])) save.owned.push(SHOP[k][0][0]);
   if(!SHOP[k].some(i=>i[0]===save[k]&&save.owned.includes(i[0]))) save[k]=SHOP[k][0][0];
 }
-const store=()=>{try{localStorage.setItem('courier2',JSON.stringify(save));}catch(e){}};
+// Mid-flight, saves are grouped: at most one every three seconds, and always when the game is hidden or the run ends.
+let savedAt=0, unsaved=false, loaded=false;
+const store=()=>{
+  if(loaded&&state==='play'&&performance.now()-savedAt<3000){unsaved=true;return;}
+  savedAt=performance.now();unsaved=false;try{localStorage.setItem('courier2',JSON.stringify(save));}catch(e){}
+};
+const saveNow=()=>{if(unsaved){savedAt=-1e9;store();}};
+addEventListener('pagehide',saveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden) saveNow();});
 save.rebirth=Math.max(0,Math.floor(save.rebirth)||0);
 if(!save.daily||typeof save.daily!=='object') save.daily={};
 /* ---------- daily run ---------- */
@@ -359,7 +366,8 @@ const THEMES=[['#5b4bb5','#f2728a','#ffd99a','#b8808a','#9a4f3f','#7c3c34','#ffd
   ['#071a30','#14506a','#3f9a94','#173f58','#a8553a','#7f3f34','#ffe9b0']]
   .map(([a,b,c,farCol,brick,mortar,win],i)=>()=>({top:a,sky:makeSky(a,b,c),far:city(72,300,farCol,'',win,c,i===1||i===5||i===7),near:city(96,110,brick,mortar,win,farCol,false,i===4||i===7?paintDocks:i===5||i===6?paintNeon:null,[0,0,0,0,0,.26,.1,.34][i])}));
 THEMES.forEach((paint,i)=>{let done;Object.defineProperty(THEMES,i,{get:()=>done=done||paint()});});   // each painted on first use
-for(const i of [2,3,4,5,6,7]) setTimeout(()=>THEMES[i],1500+i*400);
+const warm=[1,4,2,5,3,7,6];
+setInterval(()=>{if(warm.length&&state!=='play'&&!handoff&&$('intro')===null) THEMES[warm.shift()];},350);
 let theme=0;
 const BRICKS=[['#9a4f3f','#7c3c34','#ffd27a'],['#4a2c48','#38213a','#ffd27a'],['#8a5a4a','#6e453b','#ffe9b0'],['#6b5560','#55434e','#ffe3a0'],['#a8553a','#7f3f34','#ffe9b0'],['#3a2466','#2a1a4c','#7fe0ff'],['#5a3a86','#41296a','#7fe0ff'],['#6a3a40','#4f2a34','#ffe9b0']];   // brick, mortar, lit window
 
@@ -368,7 +376,7 @@ let audio;
 function beep(freq,len){
   if(!save.sound) return;
   try{
-    audio=audio||new (window.AudioContext||window.webkitAudioContext)(); audio.resume();
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)(); if(audio.state!=='running') audio.resume();
     const o=audio.createOscillator(), v=audio.createGain();
     o.frequency.value=freq; v.gain.setValueAtTime(.08,audio.currentTime);
     v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+len);
@@ -397,21 +405,30 @@ function hiss(type,from,to,len,vol=.15){
     n.connect(f).connect(v).connect(audio.destination);n.start(t);n.stop(t+len);
   }catch(e){}
 }
-// a quiet eight-bar tune while flying, with a beat added in Rush Hour
+// A quiet tune while flying. It is recorded once in the background and looped, so it costs nothing per frame.
 const TUNE=[[110,'0 2 4 2 7 4 2 4'],[87.3,'0 4 7 4 9 7 4 2'],[130.8,'0 2 4 7 4 2 0 2'],[98,'0 4 2 4 7 4 2 -1']];
-let noteAt=0, noteNo=0;
+let tune=null, tuneOn='';
+function recordTune(){
+  tune={};
+  try{
+    const beat=.27, rate=audio.sampleRate, O=window.OfflineAudioContext||window.webkitOfflineAudioContext, off=new O(1,Math.round(64*beat*rate),rate);
+    const note=(f,at,len,vol)=>{const o=off.createOscillator(),v=off.createGain();o.type='triangle';o.frequency.value=f;v.gain.setValueAtTime(.0001,at);v.gain.linearRampToValueAtTime(vol,at+.005);v.gain.exponentialRampToValueAtTime(.0001,at+len);o.connect(v).connect(off.destination);o.start(at);o.stop(at+len);};
+    for(let n=0;n<64;n++){
+      const bar=Math.floor(n/16)%4, [root,line]=TUNE[bar], step=+line.split(' ')[n%8], scaleOf=bar?[0,2,4,5,7,9,11]:[0,2,3,5,7,8,10];
+      note(root*4*2**((step<0?-1:scaleOf[step%7]+12*Math.floor(step/7))/12),n*beat,.25,.028);if(n%4===0) note(root,n*beat,.4,.07);
+    }
+    const ready=b=>{const src=audio.createBufferSource(),v=audio.createGain();src.buffer=b;src.loop=true;v.gain.value=0;src.connect(v).connect(audio.destination);src.start();tune={src,v};tuneOn='';};
+    off.oncomplete=e=>{if(!tune.v) ready(e.renderedBuffer);};
+    const wait=off.startRendering();if(wait&&wait.then) wait.then(b=>{if(!tune.v) ready(b);},()=>{});     // older Safari only has the event
+  }catch(e){}
+}
 function music(){
-  if(!save.music||!save.sound||!audio||audio.state!=='running'||state!=='play') return;
-  const now=audio.currentTime;
-  if(noteAt<now-.5) noteAt=now+.05;
-  while(noteAt<now+.12){
-    const bar=Math.floor(noteNo/16)%4, i=noteNo%8, [root,line]=TUNE[bar], step=+line.split(' ')[i], wait=noteAt-now, minor=bar===0?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
-    const note=root*4*2**((step<0?-1:minor[step%7]+12*Math.floor(step/7))/12);
-    zap('triangle',note,note*.998,.26,.028,wait);
-    if(i%4===0) zap('triangle',root,root*.998,.4,.07,wait);
-    if(rush>0&&i%2) zap('square',note*2,note*2,.08,.012,wait);
-    noteNo++;noteAt+=rush>0?.214:.27;
-  }
+  if(!audio||audio.state!=='running') return;
+  if(!tune) return save.music&&save.sound?recordTune():0;
+  if(!tune.v) return;
+  const now=save.music&&save.sound&&state==='play'?rush>0?'rush':'fly':'off';
+  if(now===tuneOn) return;
+  tuneOn=now;tune.v.gain.setTargetAtTime(now==='off'?0:1,audio.currentTime,.08);tune.src.playbackRate.setTargetAtTime(now==='rush'?1.19:1,audio.currentTime,.05);
 }
 const buzz=ms=>{if(save.vibe&&navigator.vibrate) navigator.vibrate(ms);};
 
@@ -431,6 +448,7 @@ function effects(){
   for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vy+=.3;}
   for(const m of motes){m.x+=m.vx;m.y+=m.vy;m.vx*=.94;m.vy=m.vy*.94+.06;m.t-=dt;}
   if(motes.length) motes=motes.filter(m=>m.t>0);
+  if(unsaved&&performance.now()-savedAt>3000) store();
   if(banners.length&&state!=='pause'){const b=banners[0];if(b.note){beep(b.note,.3);b.note=0;b.full=b.t;} if((b.t-=dt)<=0) banners.shift();}
   // pop-up words stay on screen and never sit on top of each other
   const held=state==='pause'||state==='play'&&waiting;     // nothing moves while the game is held
@@ -1198,7 +1216,8 @@ function spawn(){
   anchors=anchors.filter(a=>a.x>camX-300); signs=signs.filter(s=>s.x>camX-300);
 }
 function start(l,isDaily=false,isTraining=false,isEvent=false){
-  opened=[];level=l;daily=isDaily;training=isTraining;event=isEvent?weekend():null;ghostRun=[];if(daily){runKey=dayKey();today(runKey);}if(event){runKey='event'+event.key;eventToday();}state='play';reset();hide();ads.load();}
+  opened=[];level=l;daily=isDaily;training=isTraining;event=isEvent?weekend():null;ghostRun=[];if(daily){runKey=dayKey();today(runKey);}if(event){runKey='event'+event.key;eventToday();}if(!l&&!isTraining) while(warm.length) THEMES[warm.shift()];            // Infinite passes through all of them
+  state='play';reset();hide();ads.load();}
 const restart=()=>event?weekend().on?start(0,false,false,true):weekendRun():daily&&runKey!==dayKey()?dailyRun():start(level,daily,training);
 const runName=()=>training?'Training':level?'Level '+level:event?event.name:daily?'Daily run':'Infinite run';
 const train=()=>start(1,false,true);
@@ -1787,7 +1806,7 @@ function confirmErase(back){
     +btn('YES, ERASE EVERYTHING',eraseAll,'danger'));
 }
 function eraseAll(){                          // keeps only your sound, vibration and graphics choices
-  const {sound,music,vibe,quality}=save;
+  unsaved=false;const {sound,music,vibe,quality}=save;
   try{
     localStorage.removeItem('courierBest');localStorage.removeItem('courierGhost');
     localStorage.setItem('courier2',JSON.stringify({sound,music,vibe,quality}));
@@ -2150,7 +2169,7 @@ const stamps=new Map();
 function stamp(key,x,y,rx,ry,paint,edge){                       // rx, ry = room the drawing needs around its centre
   let c=stamps.get(key);
   if(!c){
-    if(stamps.size>150) stamps.clear();
+    if(stamps.size>500) stamps.clear();
     const was=g;c=layer(rx*2/U,ry*2/U,q=>{g=q;g.scale(1/U,1/U);g.translate(rx,ry);paint();});g=was;if(edge) c=outlined(c,edge);stamps.set(key,c);
   }
   g.drawImage(c,snap(x)-rx,snap(y)-ry,rx*2,ry*2);
@@ -2196,21 +2215,38 @@ function edgeColour(c){                                    // the strip behind t
   if(c===edge) return;
   edge=c;document.querySelector('meta[name=theme-color]').content=c;document.documentElement.style.background=document.body.style.background=c;
 }
+const words=new Map();
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(()=>words.clear());
 function bold(t,x,y,s,c){                                  // outlined words that read on any background
-  g.textAlign='center';g.font=`${Math.round(s*1.2)}px "Jersey 25",monospace`;g.lineJoin='round';g.lineWidth=6;g.strokeStyle=INK;g.strokeText(t,x,y+1);g.fillStyle=c;g.fillText(t,x,y);
+  // drawn once at full size, then placed as a picture: outlining letters is slow on phones
+  const size=c==='#ffe14d'?25:Math.round(s*1.2), key=t+c+size+scale;let w=words.get(key);
+  if(!w){
+    if(words.size>60) words.clear();
+    g.font=`${size}px "Jersey 25",monospace`;const wide=Math.ceil(g.measureText(t).width)+12, tall=size+16;
+    const art=layer(Math.ceil(wide*scale),Math.ceil(tall*scale),q=>{q.scale(scale,scale);q.textAlign='center';q.font=`${size}px "Jersey 25",monospace`;q.lineJoin='round';q.lineWidth=6;q.strokeStyle=INK;q.strokeText(t,wide/2,size+5);q.fillStyle=c;q.fillText(t,wide/2,size+4);});
+    words.set(key,w={art,wide,tall,size});
+  }
+  const k=s*1.2/w.size;g.drawImage(w.art,x-w.wide*k/2,y-(w.size+4)*k,w.wide*k,w.tall*k);
 }
+let worldWide='', worldZoom='';
+function zoomWorld(k,x,y){                                // close-ups are done by the browser too
+  const t=k>1.004?`translate(${x}px,${y}px) scale(${k.toFixed(3)}) translate(${-x}px,${-y}px)`:'';
+  if(t!==worldZoom) buf.style.transform=worldZoom=t;
+}
+const wipe=()=>{main.setTransform(1,0,0,1,0,0);main.clearRect(0,0,cv.width,cv.height);};
 function draw(a){
   const cam=oldCam+(camX-oldCam)*a;                      // blend between physics steps
   const at=p=>({x:p.ox+(p.x-p.ox)*a,y:p.oy+(p.y-p.oy)*a});
   const d=at(drone), p=at(pack), rope=color('rope');
   const bw=Math.ceil(W/U), bh=Math.ceil(H/U);
   if(buf.width!==bw||buf.height!==bh){buf.width=bw;buf.height=bh;}
+  const span=bw*U/W*100+'%';if(span!==worldWide) buf.style.width=worldWide=span;
   orderCard();
   g=low;labels=[];g.imageSmoothingEnabled=false;
   g.setTransform(1/U,0,0,1/U,0,0);
   if(state==='menu'&&shown==='home'){                     // the title picture replaces the whole world
     titleScene();edgeColour(THEMES[0].top);
-    g=main;g.imageSmoothingEnabled=false;g.setTransform(scale,0,0,scale,0,0);g.drawImage(buf,0,0,bw*U,bh*U);return;
+    g=main;wipe();zoomWorld(1);return;
   }
   const th=THEMES[theme];edgeColour(th.top);
   g.drawImage(th.sky,0,0,snap(W)+U,H);
@@ -2323,11 +2359,11 @@ function draw(a){
   for(const q of pops) if(q.msg.startsWith('Close')&&q.t>.6)
     for(let i=0;i<8;i++){const a=i*.785,k=(1-q.t)*60+8;line(q.x+Math.cos(a)*k,q.y+30+Math.sin(a)*k,q.x+Math.cos(a)*(k+7),q.y+30+Math.sin(a)*(k+7),'#fff3a0',2);}
   g.restore();
-  g=main;g.imageSmoothingEnabled=false;
+  g=main;wipe();g.imageSmoothingEnabled=false;
   g.setTransform(scale,0,0,scale,0,0);
   const zx=p.x-cam, zy=p.y;                              // zoom toward the package
-  g.save();g.translate(zx,zy);g.scale(zoom,zoom);g.translate(-zx,-zy);
-  g.drawImage(buf,0,0,bw*U,bh*U);
+  const px=innerHeight/H;zoomWorld(zoom,zx*px,zy*px);
+  g.save();if(zoom>1.004){g.translate(zx,zy);g.scale(zoom,zoom);g.translate(-zx,-zy);}
   for(const l of labels) text(...l);
   g.restore();
   if(state==='menu') return;
@@ -2412,7 +2448,7 @@ document.documentElement.style.setProperty('--city','url('+layer(504,350,x=>{   
   x.imageSmoothingEnabled=false;const T=THEMES[1];
   x.drawImage(T.far,0,60);x.drawImage(T.near,0,120);x.drawImage(T.near,672-168,120);x.globalCompositeOperation='source-atop';x.fillStyle='rgba(44,35,80,.66)';x.fillRect(0,0,504,350);
 }).toDataURL()+')');
-if(needsTraining()&&!save.veteran) train(); else home();      // new players are flying before they see a menu
+loaded=true;if(needsTraining()&&!save.veteran) train(); else home();      // new players are flying before they see a menu
 requestAnimationFrame(loop);
 const intro=$('intro'), introDone=()=>intro.remove();
 intro.addEventListener('click',introDone);
