@@ -33,7 +33,7 @@ button.back{width:52px;margin:0;padding:0;background:var(--panel)}
 .bar{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:23px;text-transform:uppercase}
 .bar>span{display:flex;align-items:center;gap:8px}
 .bar>button{width:52px;min-height:44px;margin:0;padding:0;background:none}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.grid button{margin:0}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}.grid button{margin:0}
 .tile{flex-direction:column;gap:5px;min-height:112px;background:var(--panel)}.tile b{display:block;font-size:40px;line-height:1}
 .tile em{width:36px;height:36px;clip-path:var(--notch)}
 .tile.on{box-shadow:inset 0 0 0 4px var(--gold)}
@@ -71,14 +71,14 @@ button.egg{background:none;min-height:0;margin:18px auto;width:max-content;anima
 .card.today{background:var(--gold)}.card.opened{opacity:.55}.card.wide{grid-column:1/-1}.card.how{flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:14px;font-size:22px;line-height:1.15}.card.how .pic{flex:none}
 .stage{min-height:58vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
 .team{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.team>*{aspect-ratio:1;min-height:0;margin:0;padding:0;display:flex;align-items:center;justify-content:center;clip-path:var(--notch);background:var(--panel);font-size:30px;color:#8f84c4}.team button{background:#5a4a96}.team .shut{opacity:.55}
-.grid.three{grid-template-columns:repeat(3,1fr)}.three .tile{padding:10px 4px;font-size:20px;min-height:150px}.three .tile small{font-size:15px;line-height:1.05}.three .tick{right:4px;top:4px}.three .pips u{width:8px;height:8px;box-shadow:inset 0 0 0 1px #8f84c4}
+.grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.three .tile{padding:10px 4px;font-size:20px;min-height:150px}.three .tile small{font-size:15px;line-height:1.05}.three .tick{right:4px;top:4px}.three .pips u{width:8px;height:8px;box-shadow:inset 0 0 0 1px #8f84c4}
 .row .pips{display:flex;margin:5px 0 0}.tile.face small{font-size:16px;line-height:1}
 .track{position:relative;height:16px;background:var(--panel);margin:16px 20px 18px;clip-path:none}.track div{height:100%;background:var(--gold)}.track .pic,.track svg{position:absolute;top:-16px}
 .stat{flex-direction:column;align-items:center;gap:2px;margin:0;text-align:center;font-size:18px}.stat b{font-size:32px;line-height:1}.three .stat{padding:12px 6px}.three .stat b{font-size:25px;white-space:nowrap}
 .pip{display:inline-block;width:10px;height:10px;margin-left:5px;background:#ff5d5d;flex:none}.tabs button{gap:0}
 .streak{display:flex;align-items:center;justify-content:center;gap:12px;text-align:left;font-size:24px;text-transform:uppercase}.streak>b{font-size:76px;line-height:1;color:var(--gold);text-shadow:0 5px var(--panel)}.streak small{text-transform:none}
 .tile.prize{min-height:118px;padding:8px 2px;font-size:18px;display:flex;align-items:center;justify-content:center;clip-path:var(--notch)}.prize.got{opacity:.55}.prize .pic{max-width:84px;height:auto}.three div.tile{display:flex;align-items:center;justify-content:center;clip-path:var(--notch);line-height:1.05}
-.badge.pay{background:#5fe08a}.nav6 .shutnav{opacity:1;background:#372d60}.nav6 .shutnav small{font-size:14px;text-transform:none}.nav6 .shutnav svg{color:#a69bd4}
+.badge.pay{background:#5fe08a;font-size:15px;padding:2px 4px}.nav6 .main{padding:8px 10px;gap:7px}.nav6 .shutnav{opacity:1;background:#372d60}.nav6 .shutnav small{font-size:14px;text-transform:none}.nav6 .shutnav svg{color:#a69bd4}
 button.go{background:var(--gold);color:var(--dark)}.tile{position:relative}.tick{position:absolute;right:8px;top:8px;padding:4px 5px;background:var(--gold);color:var(--dark);line-height:0}.tile .pips{margin:0}
 #ui.home{background:none}
 .home .wrap{width:100%;display:flex;flex-direction:column;min-height:100%}
@@ -418,7 +418,7 @@ const banner=(msg,note=990)=>{banners.push({msg,t:msg==='RUSH HOUR!'?1:1.5,note}
 function effects(){
   const dt=1/60;
   music();shake*=.9;zoom+=((slow>0&&state==='play'&&!training?(combo>2?1.35:1.18):1)-zoom)*.12;
-  squash*=.8;flash*=.88;tint=Math.max(0,tint-dt);heartPop*=.88;coinPop*=.85;
+  squash*=.8;flash*=.88;tint=Math.max(0,tint-dt);heartPop*=.88;coinPop*=.85;stylePop*=.92;
   for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vy+=.3;}
   for(const m of motes){m.x+=m.vx;m.y+=m.vy;m.vx*=.94;m.vy=m.vy*.94+.06;m.t-=dt;}
   if(motes.length) motes=motes.filter(m=>m.t>0);
@@ -428,7 +428,7 @@ function effects(){
   if(!held) for(const q of pops){
     if(q.sx===undefined){
       if(q.msg==='Boost!') for(const o of pops) if(o!==q&&o.msg===q.msg) o.t=0;       // one at a time
-      q.age=0;{const m=Math.min(W/2,q.msg.length*6+8);q.sx=Math.max(m,Math.min(W-m,q.x-camX));}q.sy=Math.max(150,q.y);
+      q.age=0;{const m=Math.min(W/2,q.msg.length*6+8);q.sx=Math.max(m,Math.min(W-m,q.x-camX));}q.sy=Math.max(150,q.y);if(q.sy<230){const m=Math.min(W/2,q.msg.length*6+8);q.sx=Math.min(W-m,Math.max(122+m,q.sx));}      // clear of the score
       for(let again=true,n=0;again&&n++<6;){again=false;for(const o of pops) if(o!==q&&o.sx!==undefined&&Math.abs(o.sx-q.sx)<130&&Math.abs(o.sy-q.sy)<24){q.sy=o.sy-26;again=true;}}
       if(q.sy<120) q.sy=q.y+40;
     }
@@ -545,15 +545,14 @@ let rush=0, rushBeat=0, rushMeter=0;                       // the meter carries 
 let coinRun=0, lastCoin=-9;                    // coins grabbed in quick succession ring higher and higher
 // Style: boosts, close calls and clean drops build a pay multiplier. Any sign that hurts you ends it.
 const STYLE=[[0,1],[4,1.25],[9,1.5],[16,2]], STYLE_TIME=6;
-let style=0, styleT=0;
+let style=0, styleT=0, stylePop=0;
 const styleAt=()=>{let i=0;while(i<3&&style>=STYLE[i+1][0]) i++;return i;};
 function trick(n){
   if(training) return;
   const was=styleAt(), now=(style=Math.min(20,style+n),styleAt());styleT=STYLE_TIME;
   if(now===was) return;
   drone.px-=.9;beep(700+now*160,.14);hopAt=performance.now();        // a little push forward
-  pops.push({x:drone.x,y:drone.y-70,t:1.1,msg:`Style x${STYLE[now][1]}!`});
-  if(now===3) progress('style');
+  stylePop=1;if(now===3){progress('style');pops.push({x:drone.x,y:drone.y-70,t:1.1,msg:'Double style!'});}
 }
 const unstoppable=()=>rush>0||on.rocket>0;     // signs smash instead of hurting
 const cashX=()=>(rush>0||on.double>0?2:1)*STYLE[styleAt()][1];
@@ -894,8 +893,8 @@ const chestPic=(size,open)=>pic('chest'+open,size,()=>{const y=open?30:24;
   box(28,y-2,10,12,INK);box(30,y,6,8,'#ffe14d');});
 // the depot grows with every upgrade
 const depotPic=()=>pic('depot'+save.depot.lv+color('drone'),354,()=>{
-  const n=save.depot.lv, T=THEMES[0], base=168, floors=1+(n>1)+(n>3);
-  g.drawImage(T.sky,0,-380,360,H);g.drawImage(T.far,0,-330,T.far.width*U,T.far.height*U);dot(290,54,26,'#fff3c4');
+  const n=save.depot.lv, T=THEMES[0], base=228, floors=1+(n>1)+(n>3);
+  g.drawImage(T.sky,0,-340,360,H);g.drawImage(T.far,0,-290,T.far.width*U,T.far.height*U);dot(300,60,26,'#fff3c4');
   box(0,base,360,12,'#4a4058');box(0,base,360,2,'#ffc928');
   const wall=(x,y,w,h,c)=>{box(x-2,y-2,w+4,h+4,INK);box(x,y,w,h,c);box(x,y,8,h,shade(c));box(x,y,w,4,lite(c));};
   const door=(x,w)=>{box(x-2,base-46,w+4,46,INK);for(let y=base-44;y<base;y+=8) box(x,y,w,6,'#c9ccd6');};
@@ -909,7 +908,7 @@ const depotPic=()=>pic('depot'+save.depot.lv+color('drone'),354,()=>{
   if(n>3){line(244,top-8,244,top-40,INK,4);dot(244,top-42,5,'#ff5d5d');}
   paintDrone({x:60,y:n>0?base-84:base-22},color('drone'),0,n>0?3:0);if(n>1) paintDrone({x:308,y:base-(n>2?124:30)},'#e0453f',0,3);
   for(let i=0;i<n+1;i++) parcel(108+i*18-((i*18)>54?72:0),base-8-((i*18)>54?16:0),7,['#d99a5b','#7fd6ff','#ff8fd0','#7dffb0','#ffc44d'][i]);
-},'show',180,90);
+},'show',180,120);
 function depotScreen(got=''){
   const D=save.depot, lv=D.lv, [name,rate]=DEPOT[lv], next=DEPOT[lv+1], have=depotCash(), full=have>=depotCap();
   screen('depot',()=>header('REWARDS')+rewardTabs()+depotPic()
@@ -930,7 +929,8 @@ setInterval(()=>{if(state==='menu'&&shown==='depot'&&!document.hidden&&!$('box')
 // Every run moves it along. Prizes are cash, eggs and three season looks. There is no paid track.
 const SEASON_DAYS=30, STEP_POINTS=500;
 const PRIZES=[{cash:200},{egg:1},{cash:300},{cash:300},{item:['rope','Ember']},{cash:400},{egg:1},{cash:400},{cash:500},{item:['trail','Stars']},{egg:1},{cash:600},{cash:700},{egg:2},{item:['drone','Aurora']}];
-const seasonNo=()=>Math.floor(dayNo()/SEASON_DAYS);
+const seasonDay=()=>dayNo()+2;                // the first season began on 31 December 2026
+const seasonNo=()=>Math.floor(seasonDay()/SEASON_DAYS);
 function season(){
   let S=save.season;
   if(!S||typeof S!=='object'||S.no!==seasonNo()) S=save.season={no:seasonNo(),points:0,got:[]};
@@ -954,7 +954,7 @@ function claimSeason(){
   store();ding();seasonScreen(won.join(', '));
 }
 function seasonScreen(got=''){
-  const S=season(), left=SEASON_DAYS-dayNo()%SEASON_DAYS, n=seasonReady(), at=Math.min(PRIZES.length,Math.floor(S.points/STEP_POINTS));
+  const S=season(), left=SEASON_DAYS-seasonDay()%SEASON_DAYS, n=seasonReady(), at=Math.min(PRIZES.length,Math.floor(S.points/STEP_POINTS));
   screen('season',()=>header('REWARDS')+rewardTabs()+`<div class="card"><span>Free season track<small>Everything you fly adds points</small></span><span>${left} day${left===1?'':'s'} left</span><div class="meter"><div style="width:${at===PRIZES.length?100:S.points%STEP_POINTS/STEP_POINTS*100}%"></div></div><small>${at===PRIZES.length?'Track complete!':`${S.points%STEP_POINTS} / ${STEP_POINTS} points to prize ${at+1}`}</small></div>`
     +(got?`<p class="gold">You got ${got}!</p>`:'')+(n?btn(`COLLECT ${n} PRIZE${n>1?'S':''}`,claimSeason,'big'):'')
     +'<div class="grid three">'+PRIZES.map((p,i)=>`<div class="tile prize${S.got.includes(i)?' got':at>i?' on':''}">${S.got.includes(i)?`<span class="tick">${ico('check',2)}</span>`:''}<small>${i+1}</small>${prizeArt(p)}<span>${prizeText(p)}</span></div>`).join('')+'</div>');
@@ -1187,7 +1187,7 @@ function pick(){                       // the hook you would grab right now
   return found;
 }
 // Districts bring their own hooks: magnet cranes pull you in, blimps bob, glass roofs break
-const HOOKS={crane:'Magnet crane! It reels you in fast.',blimp:'Blimp! It bobs up and down.',glass:'Glass roof! Let go before it breaks.'};
+const HOOKS={crane:'Magnet: reels you in!',blimp:'Blimp: it bobs!',glass:'Glass: let go quickly!'};
 const GLASS_TIME=1.15;
 const HOOKS_IN={4:['crane','crane'],5:['blimp','glass']};
 function stepHooks(dt){
@@ -1668,7 +1668,7 @@ function home(){
   screen('home',()=>'<div class="logo">SLINGSHOT<span>COURIER</span></div><div class="low">'
     +wallet(btn(ico('gear'),()=>settings(home)))
     +(canRebirth()?btn(ico('star')+'REBIRTH',rebirth,'big'):needsTraining()?btn(ico('play',4)+'START TRAINING',train,'big'):btn(ico('play',4)+`PLAY LEVEL ${save.unlocked}`,()=>start(save.unlocked),'big'))
-    +'<div class="grid nav6">'+nav('Infinite','loop',()=>start(0),shiftNow().pay?`<span class="badge pay">+${shiftNow().pay*100}%</span>`:'','main')+nav('Daily run','day',weekend().on&&!eventToday().best?weekendRun:dailyRun,weekend().on?'<span class="badge">Event</span>':'','main')+nav('Levels','map',levels)+nav('Workshop','tool',()=>shop('upgrades'))
+    +'<div class="grid nav6">'+nav('Infinite','loop',()=>start(0),shiftNow().pay?`<span class="badge pay">+${shiftNow().pay*100}%</span>`:'','main')+nav('Daily run','day',weekend().on&&!eventToday().best?weekendRun:dailyRun,weekend().on?'<span class="badge">!</span>':'','main')+nav('Levels','map',levels)+nav('Workshop','tool',()=>shop('upgrades'))
     +nav('Pets','paw',petsScreen,save.eggs?`<span class="badge">${save.eggs}</span>`:'')+nav('Rewards','gift',()=>rewards('streak'),rewardCount()?`<span class="badge">${rewardCount()}</span>`:'')+'</div>'
     +(chestWaiting()?btn(`<span>Bonus chest ready!</span>${chestPic(32,0)}`,()=>missions('today'),'note'):btn(goalRow(upNext()),()=>missions('today'),'note'))+'</div>');
   ads.load();
@@ -1786,7 +1786,7 @@ $('skip').onclick=leaveTraining;
 let cardShown='';
 function orderCard(){
   const who=customer(), takeOff=waiting&&drone.x<150;    // not again after a pause or a revive
-  const html=state!=='play'?'':!who?takeOff?`<div>${iconPic(shift.icon,shift.pay?'#ffc44d':'#7fe0ff',60)}<span><small>${runName()}${shift.pay?' · +'+shift.pay*100+'% hazard pay':''}</small><b>${event?event.short:shift.name}</b>${event?event.note:shift.pay?shift.note+'.':'Fly through a customer\'s ring to drop a parcel.'}</span></div>`:''
+  const html=state!=='play'?'':!who?takeOff?`<div>${iconPic(shift.icon,shift.pay?'#ffc44d':'#7fe0ff',60)}<span><small>${runName()}${shift.pay?' · +'+shift.pay*100+'% pay':''}</small><b>${event?event.short:shift.name}</b>${event?event.note:shift.pay?shift.note+'.':'Fly through a customer\'s ring to drop a parcel.'}</span></div>`:''
     :training?`<small>Training ${lesson+1} of ${LESSONS.length}</small>${LESSONS[lesson]}`
     :takeOff?`<div>${custPic('idle',72)}<span><small>Order ${level} · ${CARGO[kind].name}</small><b>${who[0]}</b>“${who[1]}”${CARGO[kind].tip?`<small style="margin-top:6px">Tip: ${CARGO[kind].tip}</small>`:''}</span></div>`:'';
   if(html===cardShown) return;
@@ -2195,6 +2195,7 @@ function draw(a){
   else for(let x=-(snap(cam)%28)-28;x<W;x+=28) for(let j=0;j<12;j+=2) box(x+j,H-30+j,12,2,'#27232f');
   g.save();g.translate(snap(-cam+(Math.random()-.5)*shake),snap((Math.random()-.5)*shake));
   for(let x=Math.floor((cam-40)/420)*420;x<cam+W+60;x+=420){  // street lamps, lit after dark
+    if(stops.some(o=>Math.abs(o.x-x)<120)||level&&x>goal-20) continue;
     stamp('lamp'+theme%2,x,H-90,30,62,()=>{box(-4,-40,8,102,INK);box(-2,-38,4,100,'#5d5878');pill(-10,48,20,14,3,INK);box(-8,50,16,10,'#5d5878');pill(-12,-56,24,22,6,INK);pill(-10,-54,20,18,5,theme%2?'#ffe9a8':'#d6e4ec');box(-10,-58,20,4,INK);});
     if(theme%2){g.globalAlpha=.16;dot(x,H-136,34,'#ffe9a8');dot(x,H-136,22,'#ffe9a8');g.globalAlpha=1;}
   }
@@ -2315,7 +2316,7 @@ function draw(a){
     const full=rush>0?rush/RUSH_TIME:rushMeter/100, bar=(y,k,c)=>{box(30,y-2,58,14,'#8f84c4');box(32,y,54,10,'#1d1836');box(34,y+2,snap(50*Math.min(1,k)),6,c);};
     sprite('bolt',16,102,2.5,'#ffe14d');bar(105,full,rush>0?RAINBOW[Math.floor(clock*4)%6]:'#ffe14d');
     let y=130;
-    if(styleAt()){const c=['','#7fe0ff','#ff8fd0','#ffe14d'][styleAt()];text('STYLE x'+STYLE[styleAt()][1],14,y+11,14,c,'left');box(14,y+15,snap(84*Math.min(1,styleT/STYLE_TIME)),2,c);y+=22;}
+    if(styleAt()){const c=['','#7fe0ff','#ff8fd0','#ffe14d'][styleAt()];text('STYLE x'+STYLE[styleAt()][1],14,y+11,14+stylePop*5,stylePop>.4?'#fff':c,'left');box(14,y+15,snap(84*Math.min(1,styleT/STYLE_TIME)),2,c);y+=22;}
     for(const k of ['magnet','rocket','double']) if(on[k]>0){sprite(k,14,y,2,POWERS[k][2]);bar(y+1,on[k]/POWERS[k][1],POWERS[k][2]);y+=20;}
     if(on.bubble) sprite('bubble',14,y,2.5,POWERS.bubble[2]);
     if(rush>0){                                           // slow colour change, no flashing
@@ -2351,8 +2352,8 @@ function draw(a){
   if(banners.length){                                      // big news: one line at a time, on its own label
     const {msg,t,full=t}=banners[0], k=Math.min(1,(full-t)*8), rushing=msg==='RUSH HOUR!', y=rushing?104:H-notch-92+(1-k)*30;
     g.globalAlpha=Math.min(1,t*5)*k;g.font='29px "Jersey 25",monospace';
-    const w=snap(g.measureText(msg).width/2)+16;const mid=rushing?bx+bw2/2:W/2;plate(mid-w-2,y-2,w*2+4,40,INK);plate(mid-w,y,w*2,36,rushing?'#ffc44d':'#f3e8cf');
-    text(msg,mid,y+27,24,'#2a1a12','center',true);g.globalAlpha=1;
+    const full2=g.measureText(msg).width, fit=Math.min(1,(W-56)/full2), w=snap(full2*fit/2)+16;      // long news shrinks to fitconst mid=rushing?bx+bw2/2:W/2;plate(mid-w-2,y-2,w*2+4,40,INK);plate(mid-w,y,w*2,36,rushing?'#ffc44d':'#f3e8cf');
+    text(msg,mid,y+27-(1-fit)*10,24*fit,'#2a1a12','center',true);g.globalAlpha=1;
   }
   if(save.debug) text(`${state} | speed ${Math.hypot(drone.x-drone.px,drone.y-drone.py).toFixed(1)} | x ${drone.x|0} y ${drone.y|0}`,W/2,80,14,'#0f0');
 }
