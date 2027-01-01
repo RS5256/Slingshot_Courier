@@ -638,6 +638,7 @@ let ticks=0;                                     // seconds of effects time: kee
 let lean=0, leanV=0, gale=0;                     // how far the drone tips, and how hard the air rushes by
 let recoilX=0;                                   // the drone is shoved back for a moment when it strikes something
 let joltX=0, joltY=0, shakeX=0, shakeY=0;        // the camera is knocked in the direction of a hit, then settles
+let blaze=0;                                     // a short burst of light behind a Rush Hour smash
 let booms=[];                                    // where something was struck: a white flash, then a ring
 const boom=(x,y,size,c)=>{booms.push({x,y,size,c,t:0});if(booms.length>4) booms.shift();};
 function shards(x,y,n,vx,colours){for(let i=0;i<n;i++) bits.push({x,y:y-20+Math.random()*40,vx:vx*(.3+Math.random()*.9),vy:-2-Math.random()*6,r:5+i%3*2,c:colours[i%colours.length],left:24+i%3*5,plate:true});}
@@ -663,7 +664,7 @@ const banner=(msg,note=990)=>{banners.push({msg,t:msg==='RUSH HOUR!'?1:1.5,note}
 function effects(){
   const dt=1/60;
   ticks+=dt;recoilX=recoilX>-1?0:recoilX*.84;music();shake=shake<1.5?0:shake*.88;joltX*=.8;joltY*=.8;if(Math.abs(joltX)+Math.abs(joltY)<.4) joltX=joltY=0;shakeX=Math.sin(ticks*52)*shake*.35+joltX;shakeY=Math.sin(ticks*61)*shake*.35+joltY;      // one push that eases back, with a soft tremble
-  for(const b of booms) b.t++;if(booms.length&&booms[0].t>14) booms.shift();
+  blaze=blaze>.03?blaze*.91:0;for(const b of booms) b.t++;if(booms.length&&booms[0].t>14) booms.shift();
   if(recoil&&++recoil.t>6) recoil=null;if(wreck) stepWreck();wind(state==='play'&&!waiting?gale:0);
   zoom+=((slow>0&&state==='play'&&!training?(combo>2?1.35:1.18):hop&&wreck?1+.14*calm:1)-zoom)*(hop?.06:.12);      // after a crash the view leans in on the parcel
   squash*=.8;flash*=.88;tint=Math.max(0,tint-dt);heartPop*=.88;coinPop*=.85;if(pulse&&++pulse.t>12) pulse=null;rushShow=Math.max(0,rushShow-dt);if(hop) stepHop();stylePop*=.92;
@@ -980,7 +981,7 @@ function smash(s){
   const pay=Math.round(10*cashX());
   s.broken=true;knock(-3,1,2);tips+=pay;tally.smash+=pay;
   buzz(25);hiss('lowpass',2600,500,.18,.24);zap('sine',190,60,.16,.22);zap('square',300,140,.1,.04);
-  boom(s.x+s.w/2,s.y+s.h/2,30,'#ffc928');shards(s.x+s.w+8,s.y+s.h/2,save.quality?6:3,11,['#ff4257','#d92c48','#ff6b6b']);
+  blaze=calm;boom(s.x+s.w/2,s.y+s.h/2,36,'#ffc928');shards(s.x+s.w+8,s.y+s.h/2,save.quality?8:4,11,['#ff4257','#d92c48','#ff6b6b']);
   burst(s.x+s.w,s.y+s.h/2,7,['#ff8a1f','#ffc928'],6,4,.35);
   pops.push({x:s.x,y:s.y-15,t:.8,msg:'Smash! +$'+pay});
 }
@@ -2903,7 +2904,7 @@ function draw(a){
   const t=performance.now()/1000;
   if(rushing) drawSky(RUSH_SKY(),0); else{const q=backdrop(th);g.drawImage(q,0,0,q.width*U,H);}
   if(rushing){                                            // the whole sky lights up behind the drone
-    const cx=d.x-cam,cy=d.y,turn=t/5;g.fillStyle='#ffd27a';g.globalAlpha=.11*Math.max(0,1-(RUSH_TIME-rush)/1.3);
+    const cx=d.x-cam,cy=d.y,turn=t/5;g.fillStyle='#ffd27a';g.globalAlpha=Math.max(.11*Math.max(0,1-(RUSH_TIME-rush)/1.3),.12*blaze);
     for(let i=0;i<8;i++){const q=turn+i*.785;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(q)*900,cy+Math.sin(q)*900);g.lineTo(cx+Math.cos(q+.26)*900,cy+Math.sin(q+.26)*900);g.fill();}
     g.globalAlpha=1;for(let i=0;i<8;i++){const q=i%3,x=snap(W+40-((t*(260+q*170)+i*137)%(W+120))),y=snap(190+(i*83)%300),c=i%2?'#ffe14d':'#ffb0e0';box(x,y,16+q*14,2,c);box(x-2,y-2,6,6,q?c:'#fff6e3');}      // stars rush past
   }else if(th.night) for(let i=0;i<7;i++){const x=snap((i*211+40)%W),y=snap((i*97)%300+30);if(Math.sin(t*1.3+i*1.7)>.2){box(x-2,y,6,2,'#fff');box(x,y-2,2,6,'#fff');}}      // a few stars twinkle
@@ -2936,11 +2937,11 @@ function draw(a){
     if(o.broken||o.x>cam+W+60||o.x<cam-60||ride&&!ride.out) continue;
     const q=sway(o), n=Math.abs(q)>1?{...o,y:o.y+q}:o;
     if(n.type){drawHook(n);continue;}
-    line(n.x-1,0,n.x-1,n.y-24,'#5d5468',2);
+    line(n.x-1,0,n.x-1,n.y-24,'#8a7fa3',2);
     stamp('hook'+rope,n.x,n.y,16,32,()=>{const n={x:0,y:0};
     pill(n.x-9,n.y-28,18,18,4,'#3f2c26');pill(n.x-7,n.y-26,14,14,3,'#f2a91f');dot(n.x,n.y-19,3,'#3f2c26');
     line(n.x,n.y-11,n.x,n.y-6,'#c9ccd6',4);
-    ring(n.x,n.y+1,8,'#c9ccd6');ring(n.x,n.y+1,6,'#6d7080');dot(n.x,n.y,3,rope);});
+    ring(n.x,n.y+1,8,'#ffffff');ring(n.x,n.y+1,6,'#6d7080');dot(n.x,n.y,4,rope);});
   }
   for(const o of signs){
     if(o.broken||o.x>cam+W+60) continue;
