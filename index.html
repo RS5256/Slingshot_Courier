@@ -89,9 +89,9 @@ button.egg{background:none;min-height:0;margin:18px auto;width:max-content;anima
 .bob{animation:bob 1.5s ease-in-out infinite alternate}.bob.b{animation-duration:1.9s}.bob.c{animation-duration:1.3s;animation-delay:-.6s}@keyframes bob{to{transform:translateY(-7%)}}
 .hop{animation:hop .5s ease-out 3 .25s}@keyframes hop{50%{transform:translateY(-9%)}}
 .say{position:absolute;left:10px;top:10px;max-width:60%;padding:6px 12px 8px;background:var(--paper);color:var(--dark);clip-path:var(--label);text-align:left;font-size:19px;line-height:1.05}.say b{display:block;font-size:17px;color:#8a4b2a}
-.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0}.week>*{display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:62px;padding:4px 0 5px;box-sizing:border-box;background:#453a73;font-size:16px;line-height:1;clip-path:var(--notch)}.week .pic{max-width:34px;height:auto}.week .was{opacity:.5}.week .now{background:var(--gold);color:var(--dark)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:8px 0}.week>*{display:flex;flex-direction:column;align-items:center;justify-content:space-between;height:62px;padding:4px 0 5px;box-sizing:border-box;background:#453a73;font-size:clamp(13px,4.1vw,16px);line-height:1;clip-path:var(--notch)}.week .pic{max-width:34px;height:auto}.week .was{opacity:.5}.week .now{background:var(--gold);color:var(--dark)}
 .pet5 .pic{max-width:100%}.pet5{position:absolute;inset:auto 6px 14px;gap:0;margin:0!important}.pet5>*{background:none!important;box-shadow:none!important;clip-path:none!important}.pet5 .shut{opacity:.8;color:#fff6e3}
-.peek{flex:none;clip-path:var(--notch)}.row.best~.row i.yes,.row:has(~.row.best) i.yes{background:#5a4a96;color:var(--gold);box-shadow:inset 0 3px rgba(255,255,255,.14),inset 0 -5px rgba(10,6,30,.28)}
+.peek{flex:none;clip-path:var(--notch)}
 .ahead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:clamp(17px,5.1vw,20px);white-space:nowrap;margin:8px 2px 4px}
 @media (prefers-reduced-motion:reduce){.actor,.actor .pic,.pet5 .pic{animation:none}}@media (max-width:350px){.rank small{display:none}.bar{gap:4px}.bar>button{width:44px}.bar>button.rank{min-width:96px;padding:5px 8px 7px}}
 /* the season track: looks are the big prizes, and the next one is framed */
@@ -1230,6 +1230,7 @@ function pic(key,size,paint,cls='',w=32,h=w){            // the same drawings, a
   return `<img class="pic ${cls}" width="${size}" height="${Math.round(size*h/w)}" alt="" src="${pics[key]}">`;
 }
 const petPic=(k,size,cls)=>pic(k,size,()=>g.drawImage(petFrame(k,0),2,6,64,64),cls,30);
+const mystery=(k,size)=>pic('who'+k,size,()=>g.drawImage(outlined(layer(32,32,q=>drawPet(q,k,1)),INK),0,2,64,64),'shadow');
 const eggPic=(size,cracks=0)=>pic('egg'+cracks,size,()=>eggArt(32,34,cracks));
 const facePic=(i,pose='wave',size=64)=>pic('face'+i+pose,size,()=>person(28,92,LOOKS[i],pose,true),'',28);     // head and shoulders
 const custPic=(pose,size)=>facePic(training?CUSTOMERS.length:level-1,pose,size);
@@ -1347,7 +1348,7 @@ function petsScreen(){
     +(found=>save.eggs?eggCard()+`<p>${found}</p>`:eggCard('',found))(`${Object.keys(save.pets).length} of ${Object.keys(PETS).length} pets found${swap?'. '+swap:''}`)
     +'<div class="grid three">'+Object.keys(PETS).map(k=>{
       const lv=save.pets[k], on=save.team.includes(k);
-      return btn((on?`<span class="tick">${ico('check',2)}</span>`:'')+petPic(k,84,lv?'':'shadow')+(lv?k:'???')+(lv?`<span class="pips">${Array.from({length:PET_MAX},(_,i)=>`<u class="${i<lv?'yes':''}"></u>`).join('')}</span>`:'')
+      return btn((on?`<span class="tick">${ico('check',2)}</span>`:'')+(lv?petPic(k,84):mystery(k,84))+(lv?k:'???')+(lv?`<span class="pips">${Array.from({length:PET_MAX},(_,i)=>`<u class="${i<lv?'yes':''}"></u>`).join('')}</span>`:'')
         +`<small>${lv?petPerk(k):RARITY[PETS[k][0]][0]}</small>`,tap(k),'tile r'+PETS[k][0]+(on?' on':''),!lv);
     }).join('')+'</div>'
     +`<p><small>"Equip best" picks the pets that earn the most cash.<br>Egg chances: ${RARITY.map(r=>r[0]+' '+r[1]+'%').join(', ')}. A repeat levels that pet up. Eggs come from flying, gifts, quests and chests.</small></p>`);
@@ -1385,12 +1386,12 @@ function giftScreen(got=''){
     if(gone<=save.gift.ice){save.gift.ice-=gone;save.gift.last=backOne();iced=true;store();}          // a freeze covers each missed day
     else return streakLost(gone);
   }
-  const ready=open&&giftReady(), day=save.gift.n%7, opened=ready?day:day||7, prize=n=>[giftCash(n)&&'$'+money(giftCash(n)),GIFTS[n%7][1]&&'an egg'].filter(Boolean).join(' and ');   // a full row stays on show until tomorrow
+  const ready=open&&giftReady(), day=save.gift.n%7, first=save.gift.n-(ready?day:day||7), opened=ready?day:day||7, prize=n=>[giftCash(n)&&'$'+money(giftCash(n)),GIFTS[n%7][1]&&'an egg'].filter(Boolean).join(' and ');   // a full row stays on show until tomorrow
   const words=got?`You got ${got}!`:iced?'A freeze saved your streak!':ready?'Your gift is here!':open?`Tomorrow: ${prize(save.gift.n)}!`:'Three quick jobs, new every day!';
   screen('today',()=>header('REWARDS')+rewardTabs()
     +scene('hub',124,108,THEMES[0],f=>{box(158,f-4,92,6,INK);box(160,f-4,88,4,'#ffc44d');},standing(PIP,got?'glad':'wave',304,108,124,got?'hop':'')+(open?actor(giftPic(ready),32,31,204,108,124,ready?'bob':''):chestActor())+crew([[36,92],[98,98]],124)+says('Pip',words))
     +(open?`<div class="ahead"><span><b class="gold">${save.gift.n}</b> day streak</span><span>${ico('ice',2)} ${save.gift.ice} freeze${save.gift.ice===1?'':'s'} ready</span></div><div class="week">`
-      +GIFTS.map(([,egg],i)=>`<span class="${i===opened&&ready?'now':i<opened?'was':''}">${i<opened?ico('check',3):i===6?chestPic(34,0):egg?eggPic(32):ico('coin',4)}<span>${i<opened?'Done':i===opened&&ready?'Today':'Day '+(i+1)}</span></span>`).join('')+'</div>'
+      +GIFTS.map(([,egg],i)=>`<span class="${i===opened&&ready?'now':i<opened?'was':''}">${i<opened?ico('check',3):i===6?chestPic(34,0):egg?eggPic(32):ico('coin',4)}<span>${i<opened?'Done':giftCash(first+i)?'$'+money(giftCash(first+i)):'Egg'}</span></span>`).join('')+'</div>'
       +(ready?btn(`<span>OPEN GIFT<small>${prize(save.gift.n)}${day<6?', up to $'+money(giftCash(save.gift.n-day+6))+' on day 7':''}</small></span>`,openGift,'big'):''):'')
     +(showGoals()?`<div class="ahead"><span class="gold">TODAY'S GOALS</span><span>New ones tomorrow</span></div>`+questList().map(goalCard).join('')
       +btn(`${chestPic(64,quests().chest?1:0)}<span>${quests().chest?'Opened! New goals tomorrow':chestWaiting()?'OPEN BONUS CHEST':'Finish all three'}<small>$${money(QUEST_CHEST)} and an egg</small></span>`,openQuestChest,chestWaiting()?'big':'',!chestWaiting()):'')
@@ -2266,7 +2267,7 @@ async function doublePay(run){
 function results(run){
   lastRun=run;backTo=training?null:()=>results(run);
   const row=(a,b,c='gold')=>b?`<p><span>${a}</span><span class="${c}">${b<0?'-':''}$${money(Math.abs(b))}</span></p>`:'';
-  const bar=q=>{const was=goalsWas?Math.min(q.have,goalsWas[(save.missions.includes(q)?'':'quest')+q.type]||0):q.have,pc=v=>Math.min(100,v/q.need*100);return `<div class="goal"><span>${goalText(q)}</span><span>${q.have>=q.need?ico('check',3):Math.floor(q.have)+'/'+q.need}</span><div class="meter"><div style="--was:${pc(was)}%;width:${pc(q.have)}%"></div></div></div>`;};
+  const bar=q=>{const was=goalsWas?Math.min(q.have,goalsWas[(save.missions.includes(q)?'':'quest')+q.type]||0):q.have,pc=v=>Math.min(100,v/q.need*100);return `<div class="goal"><span>${goalText(q)}</span><span>${q.have>=q.need?ico('check',3):Math.floor(q.have)+'/'+q.need+' for $'+money(q.pay)}</span><div class="meter"><div style="--was:${pc(was)}%;width:${pc(q.have)}%"></div></div></div>`;};
   const next=run.won&&level<LEVELS, who=customer(), adPay=run.ad==='paid'?run.earned:0;
   // three lines at most: what this run finished, whatever is closest to done, and the nearer of the next egg and the next boost
   const wins=run.wins.length>2?[[run.wins.length+' goals finished',run.wins.reduce((n,w)=>n+w[1],0)]]:run.wins, boost=nextBoost(), wish=isOpen('Workshop')&&boost&&boost.price>save.cash&&[boost.price,boost.name];
