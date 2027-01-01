@@ -2150,6 +2150,7 @@ addEventListener('keydown',e=>{
   if(e.code==='Escape'){ if(state==='play') pauseMenu(); else if(state==='pause') resume(); }
 });
 addEventListener('keyup',e=>{if(e.code==='Space') release();});
+addEventListener('blur',()=>{if(holding&&finger===null) release();});      // another window took the keyboard, so letting go of Space would never be heard
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play') pauseMenu();});
 
 /* ---------- Android app ---------- */
@@ -2228,12 +2229,13 @@ function step(){
   if(heal&&(Math.hypot(heal.x-drone.x,heal.y-drone.y)<42||Math.hypot(heal.x-pack.x,heal.y-pack.y)<34)){
     heal=null;hearts++;healAt=drone.x+1800;beep(660,.1);beep(990,.2);heartPop=1;burst(drone.x,drone.y,14,['#ff4d5e','#fff6e3'],5);
   }
-  coins=coins.filter(c=>{
+  const had=coins.length, left=coins.filter(c=>{
     if(c.x<camX-100) return false;
     if(Math.hypot(c.x-drone.x,c.y-drone.y)>30&&Math.hypot(c.x-pack.x,c.y-pack.y)>22) return true;
     const pay=(c.v||2)*(event&&event.id==='gold'?3:1)*cashX()*(1+perk('coin'));tips+=pay;tally.coins+=pay;addRush(1);progress('coins');
     coinRun=clock-lastCoin<.5?coinRun+1:0;lastCoin=clock;coinPop=1;if(clock-coinRang>.045){coinRang=clock;beep(tone5(880,coinRun<7?coinRun:5+coinRun%3),.07);}burst(c.x,c.y,3,['#fff3a0','#ffd21f'],2.5,2,.3);return false;
   });
+  coins=left.concat(coins.slice(had));                     // a coin that starts Rush Hour adds new ones along the way: keep them
 
   // The ground is instant death (except in training)
   if(training){tips=0;if(pack.y+PACK.hh>H-34||drone.y+DRONE.hh>H-34) bounce();}
