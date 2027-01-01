@@ -1064,16 +1064,75 @@ function movePet(){
     for(const o of [p,q]){o.x=Math.max(camX+22,o.x);if(o.x<camX+130&&o.y<hudLow+14) o.y=hudLow+14;}
   }
 }
-function petArt(x,y,name){
-  const flap=Math.floor(performance.now()/110)%2, c=petMini[name+flap]=petMini[name+flap]||outlined(smaller(name,flap),INK);
-  if(g===low) smooth(c,x,y); else g.drawImage(c,snap(x)-32,snap(y)-32,64,64);
+function petArt(x,y,name,tilt=0,joy=false,size=.86){                 // x, y = middle. Each kind has its own way of flying, and its own pace
+  const t=performance.now()+name.length*531+name.charCodeAt(1)*97, n=Math.floor(t/PACE[PETS[name][3]])%4, face=joy?'joy':t%3900<140?'shut':'';
+  g.save();g.translate(x,y);g.scale(size,size);smooth(petFrame(name,n,face),0,0,tilt);g.restore();       // a little smaller in flight, so the drone stays the star
 }
-const petArts={}, petMini={};
-function smaller(name,flap){                              // in flight a pet is a fifth smaller, so it never competes with the drone
-  const art=layer(32,32,q=>drawPet(q,name,flap)), frog=PETS[name][3]==='frog', cols=[10,14,22], rows=(frog?[2,6,7]:[2,9,10]).map(n=>21-n);
-  return layer(32,32,q=>{const im=art.getContext('2d').getImageData(0,0,32,32), to=q.createImageData(32,32);
-    for(let y=0,Y=2;y<32;y++){if(rows.includes(y)) continue;for(let x=0,X=1;x<32;x++){if(cols.includes(x)) continue;for(let n=0;n<4;n++) to.data[(Y*32+X)*4+n]=im.data[(y*32+x)*4+n];X++;}Y++;}
-    q.putImageData(to,0,0);});
+const PACE={chick:60,owl:110,unicorn:110,dragon:120,frog:150,bunny:130,dog:85,cat:140,fox:130,penguin:150};
+const petArts={}, petFly={};
+const petFrame=(name,n,face='')=>petFly[name+n+face]=petFly[name+n+face]||outlined(layer(32,32,q=>flyPet(q,name,n,face)),INK);
+function flyPet(x,name,n,face){                            // the whole animal from the side, flying right. n = 0 to 3, one beat of its own movement
+  const [,c,belly,look]=PETS[name], S=shade(c), L=lite(c), up=[0,1,2,1][n], sw=[-1,0,1,0][n], flies=['chick','owl','unicorn','dragon'].includes(look);
+  const R=(a,b,w,h,k)=>{x.fillStyle=k;x.fillRect(a,b,w,h);};
+  const O=(a,b,w,h,k,q=1)=>{for(let i=0;i<h;i++){const e=Math.max(0,q-Math.min(i,h-1-i));R(a+e,b+i,w-e*2,1,i===h-1?shade(k):k);}};      // rounded, with a shaded underside
+  const limb=(a,b,h,k,toe)=>{R(a,b,2,h,k);R(a,b+h-1,2,1,toe);};
+  // tails
+  if(look==='fox'){O(1,13-up,8,6,c,2);R(1,14-up,3,4,'#fff6e3');}
+  if(look==='cat'){R(5,15,3,2,S);R(3,13-up,2,4,S);R(3+sw,10-up,2,4,c);}
+  if(look==='dog'){R(5,13,2,3,S);R(4+sw,10,2,4,c);}
+  if(look==='bunny') O(4,14,4,4,'#ffffff');
+  if(look==='dragon'){R(4,17,4,2,c);R(2,16+sw,3,2,c);R(0,14+sw,3,2,'#ffb04d');}
+  if(look==='unicorn') ['#ff7ad9','#ffe14d','#7fe0ff'].forEach((k,i)=>{R(3,13+i*2,5,2,k);R(1,13+i*2+(i+n)%2,3,2,k);});
+  if(look==='chick'||look==='owl'||look==='penguin') R(4,15,3,2,S);
+  // far limbs
+  if(['dog','cat','fox','bunny','unicorn','dragon'].includes(look)){limb(8-sw,20,look==='unicorn'?4:3,S,look==='unicorn'?'#b37bff':S);limb(15+sw,20,look==='unicorn'?4:3,S,look==='unicorn'?'#b37bff':S);}
+  if(look==='frog'){const k=up;R(5-k*2,18,4+k,2,S);R(3-k*2,17+(k<2?2:1),3,2,S);}
+  // body
+  O(6,13,14,8,c,2);R(9,18,9,2,belly);R(8,14,6,1,L);
+  if(look==='penguin'||look==='owl') O(10,15,9,5,belly);
+  if(look==='dragon') for(const a of [7,10,13]) R(a,12,2,1,'#ffb04d');
+  if(look==='dog') R(8,14,4,3,mix(c,'#3a2016',.3));
+  if(look==='cat') for(const a of [8,11]) R(a,13,1,3,S);
+  // near limbs
+  if(['dog','cat','fox','bunny','unicorn','dragon'].includes(look)){const toe=look==='fox'?INK:look==='unicorn'?'#b37bff':look==='dragon'?'#ffd27a':belly;limb(7+sw,20,look==='unicorn'?4:3,c,toe);limb(17-sw,20,look==='unicorn'?4:3,c,toe);}
+  if(look==='frog'){R(6-up*2,20,5+up,2,c);R(4-up*2,21-(up>1?1:0),3,2,'#ffc44d');R(17+sw,20,2,3,c);}
+  if(look==='chick'||look==='owl') for(const a of [9,13]) R(a-(n>>1),21,2,2,'#ff9d2e');
+  if(look==='penguin'){R(5,19+(n>>1),3,2,'#ff9d2e');R(5,21-(n>>1),3,1,'#d9701f');}
+  // ears and horns, then the head
+  if(look==='bunny') for(const [a,k] of [[12,S],[16,c]]){O(a-sw,0,4,9,k);R(a+1-sw,2,1,5,'#ff9cb0');}
+  if(look==='cat'||look==='fox') for(const [a,k] of [[14,S],[22,c]]){R(a+1,2,1,1,k);R(a,3,3,1,k);R(a,4,4,2,k);R(a+1,4,1,2,look==='fox'?INK:'#ff9cb0');}
+  if(look==='frog') for(const a of [14,21]) O(a,3,6,5,c);
+  if(look==='owl') for(const a of [13,23]){R(a,4,2,1,S);R(a,5,3,1,S);}
+  if(look==='dragon') for(const a of [14,22]){R(a,3,2,3,'#ffd27a');R(a-1,2,2,1,'#fff0b8');}
+  if(look==='unicorn'){R(21,3,3,3,'#ffc44d');R(22,0,2,3,'#ffe14d');}
+  O(12,6,15,11,c,2);R(15,7,7,1,L);
+  if(look==='chick'){R(18,4,2,2,c);R(20,3,2,2,L);}
+  if(look==='unicorn'){R(11,6,4,3,'#ff7ad9');R(10,9,3,3,'#ffe14d');R(10,12,3,3,'#7fe0ff');R(15,5,5,2,'#ff7ad9');}
+  if(look==='cat') for(const a of [18,20]) R(a,6,1,2,S);
+  if(look==='dog') O(11,7+(n>>1),4,8,mix(c,'#3a2016',.4));
+  if(look==='penguin') O(15,9,12,7,belly);
+  if(look==='fox'){R(12,13,4,3,'#fff6e3');}
+  if(!['penguin','chick','owl','frog'].includes(look)) O(18,12,9,5,belly);                      // muzzle
+  // face: big bright eyes, a blush, a mouth
+  const ey=look==='frog'?4:8;
+  for(const a of [16,22]){
+    if(face==='joy'){R(a,ey+2,1,1,INK);R(a+1,ey+1,2,1,INK);R(a+3,ey+2,1,1,INK);}
+    else if(face==='shut') R(a,ey+2,4,1,INK);
+    else{R(a,ey,4,4,'#fffaf2');R(a+1,ey,3,4,INK);R(a+2,ey+1,1,1,'#fff');}
+  }
+  const pink=mix(c,'#ff5f7a',.55);R(14,12,2,1,pink);
+  if(look==='chick'||look==='penguin'||look==='owl'){R(20,11,3,1,'#ffb84d');R(20,12,4,1,'#ff9d2e');R(20,13,2,1,'#c9601f');}
+  else if(look==='frog'){R(16,12,9,1,'#2f6a35');if(face==='joy') R(18,13,5,2,'#ff7a8f');}
+  else{R(22,12,2,1,look==='dog'||look==='fox'||look==='dragon'?INK:'#ff6a8f');R(21,14,4,1,INK);if(face==='joy'||look==='dog') R(22,15,2,1,'#ff7a8f');if(look==='bunny') R(22,15,2,1,'#fff');}
+  // what keeps it up
+  if(flies){const k=look==='chick'?'#ffe98a':look==='owl'?L:look==='dragon'?'#ffb04d':'#ffffff', q=look==='chick'?'#e0a82a':look==='owl'?S:look==='dragon'?'#c9702f':'#d9cdf0';
+    if(up===0){R(5,4,4,3,q);R(6,6,5,4,k);R(7,10,5,5,k);R(5,7,1,3,q);}
+    else if(up===1){R(2,10,4,3,q);R(4,11,8,4,k);R(3,13,5,1,q);}
+    else{R(7,14,5,4,k);R(5,17,5,4,k);R(4,20,4,3,q);}
+  }else{
+    if(look==='penguin'){const a=[14,16,18,16][n];R(10,15,3,2,S);R(8,a,4,2,S);}
+    const top=look==='frog'?5:6, w=[13,7,3,7][n];R(19,top-3,2,3,'#8a84a8');R(20-(w>>1),top-4,w,1,'#f4f4fa');if(w>9) R(20,top-4,1,1,'#b9b4d0');
+  }
 }
 function paintPet(x,y,name,flap){                          // x, y = middle of the body
   const c=petArts[name+flap]=petArts[name+flap]||outlined(layer(32,32,q=>drawPet(q,name,flap)),INK);
@@ -1129,7 +1188,7 @@ function pic(key,size,paint,cls='',w=32,h=w){            // the same drawings, a
   if(!pics[key]){const was=g;pics[key]=layer(w,h,x=>{g=x;g.scale(1/U,1/U);paint();}).toDataURL();g=was;}
   return `<img class="pic ${cls}" width="${size}" height="${Math.round(size*h/w)}" alt="" src="${pics[key]}">`;
 }
-const petPic=(k,size,cls)=>pic(k,size,()=>paintPet(28,34,k,1),cls,28);
+const petPic=(k,size,cls)=>pic(k,size,()=>g.drawImage(petFrame(k,0),2,6,64,64),cls,30);
 const eggPic=(size,cracks=0)=>pic('egg'+cracks,size,()=>eggArt(32,34,cracks));
 const facePic=(i,pose='wave',size=64)=>pic('face'+i+pose,size,()=>person(28,92,LOOKS[i],pose,true),'',28);     // head and shoulders
 const custPic=(pose,size)=>facePic(training?CUSTOMERS.length:level-1,pose,size);
@@ -1154,7 +1213,7 @@ const showcase=()=>pic(['show',save.drone,save.pack,save.rope,save.trail,...save
   dot(270,70,34,'#fff3c4');
   withTrail(save.trail,()=>{trail=Array.from({length:22},(_,i)=>[20+i*7.4,96-Math.sin(i/7)*26,i]);drawTrail({x:184,y:74});});
   line(250,-4,184,70,'#5a3b28',5);line(250,-4,184,70,color('rope'),2);line(184,76,176,116,'#fff',3);
-  parcel(174,120,13,color('pack'));paintDrone({x:184,y:74},color('drone'),0,3);save.team.forEach((k,i)=>paintPet(...[[124,46],[92,90],[60,46],[28,84],[300,104]][i],k,1));
+  parcel(174,120,13,color('pack'));paintDrone({x:184,y:74},color('drone'),0,3);save.team.forEach((k,i)=>{const [x,y]=[[124,40],[92,90],[56,42],[28,88],[300,104]][i];g.drawImage(petFrame(k,1),x-32,y-32,64,64);});
 },'show',180,72);
 const rarity=k=>`<span style="color:${RARITY[PETS[k][0]][2]}">${RARITY[PETS[k][0]][0]}</span>`;
 function eggCard(cls='big'){
@@ -2393,7 +2452,7 @@ function titleScene(){
   for(const [x,y] of [[10,340],[38,340],[22,314]]){box(x,y,28,30,'#2b2430');box(x+2,y+2,24,26,'#c98b4e');line(x+3,y+3,x+23,y+25,'#8a5a3c',2);}
   person(snap(W-52),370,['#f1c08f','#5a3b28','short','#a8683e','goggles','strap'],'wave');                // the courier
   const beat=Math.floor(t*16)%2;stamp('hero'+color('drone')+beat,cx,snap(322+Math.sin(t*2)*4),104,70,()=>paintDrone({x:0,y:0},color('drone'),beat*5,beat*2,2));
-  save.team.slice(0,3).forEach((k,i)=>paintPet([38,cx+2,snap(W-96)][i],snap([294,232,280][i]+Math.sin(t*2+1+i)*4),k,Math.floor(t*9)%2));
+  save.team.slice(0,3).forEach((k,i)=>petArt([38,cx+2,snap(W-96)][i],snap([294,232,280][i]+Math.sin(t*2+1+i)*4),k,0,false,1));
   g.restore();
 }
 function sunDisc(x,y,q){stamp('sun'+q,x,y,q+4,q+4,()=>{dot(0,0,q,'#ffe9a0');dot(0,0,q-4,'#fff3c4');dot(-2,-4,q-14,'#fffbe2');});}
@@ -2411,6 +2470,24 @@ function rushReady(th){
   for(const q of [0,1,2,3]) if(!stamps.has('gold'+(q>>1)+(q&1)+'falseglad')){mood='glad';goldArt(q>>1,q&1,false,'glad');mood='';return;}
 }
 const goldArt=(spin,f,white,look)=>picture('gold'+spin+f+white+look,72,48,()=>paintDrone({x:0,y:0},white?'#ffffff':'#ffc928',spin*5,f*3+4,1.3),'#fff6e3');
+// a neighbour, 1 art pixel at a time: big head, real coat, a four-step walk
+function walker(i,f,m,N){
+  const D=q=>N?shade(q):q, R=(a,b,w,h,c)=>box((m>0?a:-a-w)*2,b*2,w*2,h*2,D(c));
+  const skin=['#f1c08f','#8d5a3b','#d99a6b','#5e3b2a','#f1c08f','#c98a5e'][i], hair=['#6b3a22','#2b1d2a','#d9a23f','#1d1a26','#c9502f','#e4e0ee'][i], coat=['#3f8fd0','#e0a32e','#4fa86a','#d9503f','#f0e6d2','#7a5fc0'][i], legs=['#3a3f66','#5a3b52','#4d4680','#2f3350','#3f8fd0','#4a3b36'][i];
+  const d=f%2, a=[2,0,-2,0][f], top=-15-(d?1:0), K=INK;
+  R(-3+a,4,3,6,K);R(1-a,4,3,6,K);R(-2+a,4,2,4,legs);R(1-a,4,2,4,legs);R(-2+a,8,3,1,'#2b2038');R(1-a,8,3,1,'#2b2038');       // legs pass each other
+  const b=top+10;R(-5,b-1,10,11,K);R(-4,b,8,9,coat);R(-4,b,2,9,shade(coat));R(-4,b+8,8,1,shade(coat));R(0,b,3,2,['#ffe14d','#f4f4fa','#ffb0a0','#ffd27a','#e0533f','#ffffff'][i]);      // coat and scarf
+  R(-2-a,b+3,3,5,K);R(-1-a,b+3,2,4,shade(coat));R(-1-a,b+6,2,1,skin);                                                          // swinging arm
+  R(-4,top-1,9,11,K);R(-5,top,11,9,K);R(-6,top+2,13,5,K);R(-4,top,9,9,skin);R(-5,top+2,11,5,skin);R(-4,top+8,9,1,shade(skin));                                     // head
+  R(-4,top,8,1,hair);R(-5,top+1,10,2,hair);R(-5,top+3,3,3,hair);R(-3,top,4,1,lite(hair));
+  R(1,top+4,1,2,K);R(4,top+4,1,2,K);R(0,top+6,1,1,'#ff8d8d');R(3,top+7,2,1,K);                                                // face
+  if(i===0){R(-6,top-2,12,4,K);R(-5,top-1,10,3,'#e0533f');R(4,top+1,5,2,K);R(4,top+1,4,1,'#a83a33');}                          // cap
+  if(i===1){R(-9,top+1+d,4,8,K);R(-8,top+2+d,3,6,hair);R(-6,top+2,1,2,'#ff8fd0');}                                            // ponytail
+  if(i===2||i===5){R(4,b+3,8,7,K);R(5,b+4,6,5,i===2?'#eda94f':'#fff2dc');R(7,b+4,2,5,i===2?'#a86f2c':'#e0533f');R(2,b+4,4,2,skin);}      // a parcel, a shopping bag
+  if(i===3){R(-6,top-1,12,3,K);R(-5,top-1,10,2,'#4fa86a');R(-2,top-3,4,2,'#f4f4fa');}                                          // bobble hat
+  if(i===4){R(2,top-9,1,17,K);R(-7,top-12,18,6,K);R(-6,top-10,16,3,'#ff5f98');R(-4,top-11,12,1,'#ff8fb8');R(-6,top-7,16,1,'#c93a70');}      // umbrella
+  if(i===5){R(1,top+3,3,3,'#9fd8ff');R(1,top+4,1,2,K);R(4,top+4,1,2,K);R(-6,top,2,4,hair);}                                   // glasses, grey bun
+}
 function street(cam,th,t){
   painted=0;
   const y=H-72, N=th.night, key=theme+(training?'net':'');
@@ -2429,14 +2506,8 @@ function street(cam,th,t){
   if(save.quality){
     const span=W+240, at=(i,gap,v)=>((i*gap-cam+t*v)%span+span)%span-120;
     for(let i=0;i<6;i++){                                  // neighbours out for a walk
-      const v=[24,-17,33,-28,15,-38][i], f=Math.floor(t*(4+Math.abs(v)/9)+i)%2, c=CARS[(i*5)%6], h=['#3a2630','#c98b4e','#6b4428','#d9d2e2'][i%4], k=['#f1c08f','#8d5a3b','#d99a6b'][i%3];
-      if(mayPaint('walker'+i+f+(N?1:0))) stamp('walker'+i+f+(N?1:0),at(i,173,v),y-5,20,38,()=>{const D=q=>N?shade(q):q, m=v>0?1:-1, X=(a,w)=>m>0?a:-a-w;
-        box(-4,6,4,f?8:6,INK);box(2,6,4,f?6:8,INK);box(-8,-6,16,14,INK);box(-6,-4,12,10,D(c));box(-6,4,12,2,D('#4d4680'));box(X(-2,4),f?-2:0,4,4,shade(c));       // coat, swinging arm
-        pill(-8,-18,16,14,4,INK);pill(-6,-16,12,10,2,D(k));box(-6,-16,12,4,D(h));box(X(-6,4),-16,4,8,D(h));box(X(2,2),-10,2,2,INK);
-        if(i%3===0){box(-8,-20,16,4,INK);box(-6,-20,12,4,D('#e0533f'));box(X(4,8),-16,8,2,D('#a83a33'));}                                       // cap
-        if(i===1){box(X(-10,6),-16,6,12,INK);box(X(-8,4),-14,4,8,D(h));}                                                                             // ponytail
-        if(i===2||i===5){box(X(4,10),2,10,8,INK);box(X(6,6),4,6,4,D(i===2?'#eda94f':'#fff2dc'));}                                                    // a parcel, a shopping bag
-        if(i===4){box(0,-32,2,26,INK);pill(-16,-36,34,12,6,INK);pill(-14,-34,30,8,5,D('#ff5f98'));box(-14,-28,30,4,D('#c93a70'));}});                // umbrella
+      const v=[24,-17,33,-28,15,-38][i], f=Math.floor(t*(4+Math.abs(v)/9)+i)%4, key='walker'+i+f+(N?1:0);
+      if(mayPaint(key)) stamp(key,at(i,173,v),y-9,26,58,()=>walker(i,f,v>0?1:-1,N));
     }
     for(let i=0;i<4;i++){                                  // traffic both ways
       const way=i%2?1:-1, x=at(i,241,way>0?95:-60), b=y+(way>0?30:20), bus=i===2, c=bus?'#f2b92f':CARS[(i*2+theme)%6], f=Math.floor(t*12)%2;
@@ -2454,9 +2525,13 @@ const hudShade=layer(1,95,x=>{for(let y=0;y<95;y++){x.fillStyle=`rgba(20,12,48,$
 let mood='';
 function feeling(){                                     // wide-eyed near danger, happy on a good streak, and it blinks
   const t=performance.now();
-  if(handoff&&handoff.caught||hop&&hop.good||rush>0||coinRun>3&&clock-lastCoin<.5) return 'glad';
-  if(state==='over'||state==='play'&&(drone.y>500||hurtT>1||signs.some(s=>!s.hit&&!s.broken&&s.x>drone.x-20&&s.x<drone.x+130&&Math.abs(s.y+45-drone.y)<110))) return 'wow';
-  return t%3400<130&&squash<.05?'shut':'';
+  if(handoff&&handoff.caught||hop&&hop.good||coinRun>3&&clock-lastCoin<.5) return 'glad';
+  if(rush>0) return 'star';
+  if(hurtT>1&&state==='play') return 'hurt';
+  if(state==='over'||state==='play'&&(drone.y>500||signs.some(s=>!s.hit&&!s.broken&&s.x>drone.x-20&&s.x<drone.x+130&&Math.abs(s.y+45-drone.y)<110))) return 'wow';
+  if(t%3400<130&&squash<.05) return 'shut';
+  const v=drone.y-drone.py;
+  return state!=='play'||ride?'':styleAt()>1?'keen':v>4?'down':v<-4||hook?'up':'';                     // it looks where it is going
 }
 function droneArt(d,colour=color('drone'),still=false){
   const t=performance.now(), spin=still?0:Math.floor(t/60)%2, f=still?1:wreck&&d.main?-1:Math.floor(t/80)%2, white=d.pale||(d===drone||d.main?tint>0:false), gold=rush>0&&d.main&&!ride;
@@ -2492,10 +2567,13 @@ function paintDrone(d,colour,spin,f,k=1){                // k = size; drawn at f
   P(-28,-14,56,27,13,INK);P(-26,-12,52,23,11,shade(colour));P(-24,-12,50,19,10,colour);
   P(-16,-10,26,4,2,lite(lite(colour)));livery(B,P,colour);
   P(0,-12,23,23,11,INK);P(2,-10,19,19,9,'#7fe0ff');
-  const m=mood==='wow'?1:0;                              // its lens is an eye
+  const m=mood==='wow'?1:0, lx=mood==='up'?2:mood==='down'?1:0, ly=mood==='up'?-3:mood==='down'?3:0;                              // its lens is an eye
   if(mood==='shut'){P(2,-10,19,19,9,shade(colour));B(6,-1,12,2,INK);}
   else if(mood==='glad') for(const [a,b] of [[5,1],[7,-1],[9,-3],[11,-3],[13,-1],[15,1]]) B(a,b,3,4,INK);
-  else{P(3,-9,17,17,8,'#eafcff');P(8-m,-6-m,10+m*2,12+m*2,5,INK);P(9-m,-5-m,8+m*2,10+m*2,4,'#2f5f9a');P(10,-3,6,7,3,INK);B(12,-5,4,4,'#fff');}
+  else if(mood==='hurt') for(const [a,b] of [[5,-5],[7,-3],[9,-1],[11,1],[7,3],[9,1],[5,5],[13,-1]]) B(a,b,4,3,INK);                    // > squeezed shut
+  else if(mood==='star'){P(3,-9,17,17,8,'#fff3c4');for(const [a,b,w,h] of [[10,-8,3,15],[4,-3,15,4],[7,-5,9,9],[6,3,4,4],[13,3,4,4]]) B(a,b,w,h,'#ff8a1f');B(9,-3,4,4,'#ffe14d');}
+  else{P(3,-9,17,17,8,'#eafcff');P(8-m+lx,-6-m+ly,10+m*2,12+m*2,5,INK);P(9-m+lx,-5-m+ly,8+m*2,10+m*2,4,'#2f5f9a');P(10+lx,-3+ly,6,7,3,INK);B(12+lx,-5+ly,4,4,'#fff');
+    if(mood==='keen'){B(2,-12,20,5,shade(colour));B(4,-8,18,2,INK);}}                                                                  // a determined lid
 }
 function panel(x,y,w,h){pill(x,y,w,h,6,'#23222e');pill(x+3,y+3,w-6,h-6,4,'#66718a');pill(x+6,y+6,w-12,h-12,3,'#2f3447');}
 function sprite(name,x,y,px,c){
@@ -2990,7 +3068,7 @@ function draw(a){
   if(pulse){const k=pulse.t/12;if(k<1) for(let i=0;i<20;i++){const a=i*.314,q=8+k*40;{const w=k<.35?6:4;box(snap(pulse.x+Math.cos(a)*q-w/2),snap(pulse.y+Math.sin(a)*q-w/2),w,w,'#fff6e3');}}}
   if(!handoff&&!wreck) drawTrail(d);                               // behind the pets, so the flame never covers a face
   if(!training) for(let i=save.team.length;i--;){
-    const q=at(flock[i]), h=(performance.now()-hopAt-i*50)/240;petArt(Math.max(cs+32,q.x),q.y-(h>0&&h<1?Math.sin(h*Math.PI)*12:0),save.team[i]);
+    const q=at(flock[i]), h=(performance.now()-hopAt-i*50)/240;const p=flock[i];p.tilt=(p.tilt||0)*.9+Math.max(-.3,Math.min(.3,(p.y-p.oy)*.035))*.1;petArt(Math.max(cs+32,q.x),q.y-(h>0&&h<1?Math.sin(h*Math.PI)*12:0),save.team[i],p.tilt+(h>0&&h<1?h*6.283:0),h>0&&h<1.5||rush>0||coinRun>3);
   }
   if(daily&&ghost.m>=50&&state==='play'){                   // your best run today, flying alongside
     const k=clock*10, i=Math.floor(k)*2, f=k%1;
