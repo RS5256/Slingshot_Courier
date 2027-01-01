@@ -83,6 +83,7 @@ button.egg{background:none;min-height:0;margin:18px auto;width:max-content;anima
 .stick{position:sticky;bottom:calc(-10px - env(safe-area-inset-bottom,0px)*.5);z-index:2}.show{height:auto}.tile.met{font-size:17px;padding:10px 6px}.tile.met small{font-size:14px}
 .track{margin-top:34px}
 @media (max-height:720px){.logo{font-size:40px;margin-top:calc(10px + env(safe-area-inset-top,0px))}.logo span{margin-top:4px;padding:2px 16px 3px 22px}.home .nav6 button{min-height:44px}.home .nav6 .main{min-height:50px}.home .big{min-height:56px;font-size:30px;margin:4px 0}.low{padding-top:6px;padding-bottom:calc(6px + env(safe-area-inset-bottom,0px))}.home .note{min-height:44px;margin:4px 0}}
+@media (max-height:600px){.logo{font-size:34px}.logo span{display:none}}
 @media (max-width:359px){.nav6 button,.nav6 .main{font-size:19px;padding-left:8px;gap:5px}.tabs{gap:4px}.tabs button{font-size:16px;letter-spacing:0;padding:6px 0}h2{font-size:33px}.nav6 .shutnav small{font-size:12px}}
 button.go{background:var(--gold);color:var(--dark)}.tile{position:relative}.tick{position:absolute;right:8px;top:8px;padding:4px 5px;background:var(--gold);color:var(--dark);line-height:0}.tile .pips{margin:0}
 #ui.home{background:none}
@@ -167,6 +168,7 @@ function seeded(text){                        // same text gives the same city
   return ()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296;};
 }
 function today(key=dayKey()){
+  if(save.daily.date!==key&&dayNo(key)<dayNo(save.daily.date||'')) return {date:key,best:0,paid:DAILY_GOALS.length};      // an earlier day again: no second pay
   if(save.daily.date!==key){save.daily={date:key,best:0,paid:0};if(ghost.date!==key) ghost={m:0,path:[]};}
   return save.daily;
 }
@@ -670,7 +672,7 @@ function flyEgg(metres){
 }
 // the team flies in a loose flock behind the drone, always inside the same small area
 const FLOCK=[[-60,-34],[-66,12],[-46,-72],[-58,54],[-62,-108]], flock=FLOCK.map(()=>({x:0,y:0,ox:0,oy:0}));
-let hudLow=130;                               // bottom of the score panel, which pets stay below
+let hudFade=1, hudLow=130;                               // bottom of the score panel, which pets stay below
 let hopAt=-9;                                  // when the pets last had something to cheer about
 let taps=0;
 function movePet(){
@@ -683,11 +685,15 @@ function movePet(){
       const dx=p.x-o.x,dy=p.y-o.y,d=Math.hypot(dx,dy)||1;
       if(d<room){p.x+=dx/d*(room-d)*.5;p.y+=dy/d*(room-d)*(p.x<camX+26?1:.5);}
     }
-    for(let j=0;j<i;j++){                                  // and of each other
-      const q=flock[j],dx=p.x-q.x,dy=p.y-q.y,d=Math.hypot(dx,dy)||1;if(d<38){p.y+=(dy<0?-1:1)*(38-d)*.4;p.x+=dx/d*(38-d)*.2;}
-    }
     p.x=Math.max(camX+22,p.x);if(p.x<camX+130) p.y=Math.max(Math.min(p.oy,hudLow+20),hudLow+14,p.y);
   });
+  for(let n=0;n<4;n++) for(let i=1;i<save.team.length;i++) for(let j=0;j<i;j++){      // and of each other, inside the same limits
+    const p=flock[i],q=flock[j];let dx=p.x-q.x,dy=p.y-q.y;const d=Math.hypot(dx,dy);
+    if(d>=38) continue;
+    if(Math.abs(dy)<6) dy=6*(i%2?1:-1);                    // side by side: slide past each other up and down
+    const k=(38-d)/2/Math.hypot(dx,dy);p.x+=dx*k;p.y+=dy*k;q.x-=dx*k;q.y-=dy*k;
+    for(const o of [p,q]){o.x=Math.max(camX+22,o.x);if(o.x<camX+130&&o.y<hudLow+14) o.y=hudLow+14;}
+  }
 }
 function petArt(x,y,name){
   paintPet(x,y,name,Math.floor(performance.now()/110)%2);
@@ -844,7 +850,8 @@ const GIFTS=[[100],[150],[0,1],[250],[300],[400],[500,1]];   // cash, eggs
 const dayNo=(key=dayKey())=>{const [y,m,d]=String(key).split('-').map(Number);return Math.floor(Date.UTC(y,m-1,d)/864e5)||0;};
 if(!save.gift||typeof save.gift!=='object') save.gift={};
 save.gift.n=whole(save.gift.n);save.gift.ice=save.gift.ice===undefined?1:Math.min(2,whole(save.gift.ice));
-const giftReady=()=>{const d=dayNo()-dayNo(save.gift.last||'');return d>0||d<-1;};      // going back a day gives nothing extra
+const giftReady=()=>{const d=dayNo()-dayNo(save.gift.last||'');return d>0;};      // turning the clock back gives nothing extra
+if(dayNo(save.gift.last||'')>dayNo()) save.gift.last=dayKey();
 const missed=()=>save.gift.n&&save.gift.last?Math.max(0,dayNo()-dayNo(save.gift.last)-1):0;
 const giftCash=n=>Math.round(GIFTS[n%7][0]*(1+.25*Math.min(4,Math.floor(n/7))));
 const freezeCost=()=>Math.min(1000,100+25*save.gift.n);
@@ -980,7 +987,7 @@ const QUEST_CHEST=250;
 function quests(){
   const key=dayKey();
   let Q=save.quests;
-  if(!Q||typeof Q!=='object'||Q.date!==key||!Array.isArray(Q.have)){
+  if(!Q||typeof Q!=='object'||!Array.isArray(Q.have)||dayNo(key)>dayNo(Q.date||'')||dayNo(Q.date||'')>dayNo(key)+1){
     const rnd=seeded(key+'quests'), used=[];
     const pick=QUESTS.map((list,i)=>{const free=list.filter(q=>!used.includes(q[0])&&(save.top>1||q[0]!=='endless')), q=free[Math.floor(rnd()*free.length)];used.push(q[0]);return QUESTS[i].indexOf(q);});
     if(Q&&Q.have&&Q.owed&&!Q.chest){save.cash+=QUEST_CHEST;save.eggs++;}        // yesterday's unopened chest
@@ -1047,7 +1054,7 @@ function weekendRun(){
   state='menu';event=null;const E=weekend(), S=eventToday(), hrs=Math.ceil(E.left/36e5), time=hrs>48?Math.ceil(hrs/24)+' days':hrs+' hour'+(hrs===1?'':'s');
   screen('weekend',()=>header('WEEKEND')+runTabs('end')+`<div class="panel mid">${E.on?'ENDS IN '+time.toUpperCase():'STARTS IN '+time.toUpperCase()}<div style="display:flex;align-items:center;justify-content:center;gap:14px">${iconPic(E.icon,'#ffc44d',80)}<div class="huge" style="font-size:42px">${E.name}</div></div>${E.note}</div>`
     +`<div class="panel mid">YOUR BEST<div class="huge">${money(S.best)} m</div></div>`+goalGrid(EVENT_GOALS,S.best,S.paid)
-    +btn(E.on?ico('play',4)+'FLY THE EVENT':'OPENS SATURDAY',()=>weekend().on?start(0,false,false,true):weekendRun(),'big stick',!E.on));
+    +btn(E.on?ico('play',4)+'FLY THE EVENT':'OPENS SATURDAY',()=>weekend().on?start(0,false,false,true):weekendRun(),E.on?'big stick':'big',!E.on));
 }
 
 /* ---------- ghost: today's best daily run flies next to you ---------- */
@@ -1158,7 +1165,7 @@ function themeAt(x){
 }
 let tally, trafficRnd=Math.random, anchorRnd=Math.random, tugRnd=Math.random, glassAt=0;
 function spawn(){
-  const hardAt=x=>level?(level<=8?level:level>16?5.5+(level-17)*.3:5+(level-9)*.25):Math.min(10,1+x/3000);
+  const hardAt=x=>level?(level<=8?level:level>16?5+(level-17)*.2:5+(level-9)*.25):Math.min(10,1+x/3000);
   while(nextGust<camX+W+500&&nextGust<goal-400){       // wind from level 6
     if((level||Math.min(10,1+nextGust/3000))>=6) gusts.push({x:nextGust,w:350,up:gustRnd()<.5});
     nextGust+=1500+gustRnd()*600;
@@ -1175,7 +1182,7 @@ function spawn(){
     const signsBefore=signs.length;
     if(!training && nextX>500 && nextX<goal-200 && worldRnd()<(level===1?.18:.3+hard*.06)){
       const y=420+worldRnd()*150;
-      signs.push({x:nextX+100,y,base:y,w:36,h:90,move:hard>=4&&worldRnd()<.4,swing:hard>=5&&worldRnd()<.35,baseX:nextX+100,near:false,hit:false});
+      signs.push({x:nextX+100,y,base:y,w:36,h:90,move:hard>=4&&worldRnd()<(level>16?.25:.4),swing:hard>=5&&worldRnd()<(level>16?.2:.35),baseX:nextX+100,near:false,hit:false});
     }
     if(!level&&nextX>nextStop){                         // rooftop customer: use a gap, or make one if it has been a while
       if(nextX>nextStop+700) signs.length=signsBefore;
@@ -1217,6 +1224,7 @@ function stepHooks(dt){
     if(a.type==='blimp') a.y=a.by+Math.sin(clock*1.2+a.bx)*22;
     if(!save.seen[a.type]&&a.x<camX+W-40){save.seen[a.type]=1;store();banner(HOOKS[a.type],760);}
   }
+  if(hook&&hook.a.type==='glass'&&(hook.a.held||0)>.5&&!hook.a.rang){hook.a.rang=true;beep(1480,.07);setTimeout(()=>beep(1480,.07),160);buzz(15);}
   if(hook&&hook.a.type==='glass'&&(hook.a.held=(hook.a.held||0)+dt)>GLASS_TIME){
     const a=hook.a;a.broken=true;hook=null;holding=false;shake=5;hiss('highpass',5200,1800,.3,.2);zap('triangle',1900,900,.16,.06);
     burst(a.x,a.y,16,['#d8f6ff','#8fe3ff','#ffffff'],5,6,.6);
@@ -1225,7 +1233,7 @@ function stepHooks(dt){
 function grab(){
   if(on.rocket>0) return;
   const a=pick(); if(!a) return;
-  hook={a,len:Math.hypot(a.x-drone.x,a.y-drone.y),t:0};beep(420,.08);hiss('highpass',1800,2600,.03,.1);buzz(8);progress('hooks');
+  hook={a,len:Math.hypot(a.x-drone.x,a.y-drone.y),t:0};beep(420,.08);hiss('highpass',1800,2600,.03,.1);buzz(8);
   if(training&&lesson===2&&++chain>=2) nextLesson();
 }
 function press(){
@@ -1239,7 +1247,7 @@ function release(){
     const vx=drone.x-drone.px,vy=drone.y-drone.py;
     if(vx>3&&vy<-1.5){
       const kick=1.15+.035*save.up.jets;drone.px=drone.x-vx*kick;drone.py=drone.y-vy*kick;
-      pops.push({x:drone.x,y:drone.y-30,t:.7,msg:'Boost!'});beep(760,.12);hiss('bandpass',500,2200,.2,.14);buzz(15);squash=1;hopAt=performance.now();burst(drone.x-14,drone.y+12,7,['#fff6e3','#ffe14d'],3);save.boosts=(save.boosts||0)+1;progress('boost');addRush(3);trick(1);
+      pops.push({x:drone.x,y:drone.y-30,t:.7,msg:'Boost!'});beep(760,.12);hiss('bandpass',500,2200,.2,.14);buzz(15);squash=1;hopAt=performance.now();burst(drone.x-14,drone.y+12,7,['#fff6e3','#ffe14d'],3);save.boosts=(save.boosts||0)+1;if(!hook.a.boosted){hook.a.boosted=true;progress('boost');addRush(3);trick(1);}
       if(training&&lesson===1) nextLesson();
     }
   }
@@ -1289,7 +1297,7 @@ function step(){
   stepHooks(dt);
   if(holding&&!hook) grab();
   if(hook){
-    hook.t+=dt;
+    hook.t+=dt;if(hook.t>.25&&!hook.a.used){hook.a.used=true;progress('hooks');}
     // Slow: push WITH the swing (either way) so momentum can be rebuilt.
     // Fast: keep the usual small push forward.
     const sx=drone.x-drone.px;
@@ -1310,7 +1318,7 @@ function step(){
   if(on.rocket>0) flyRocket();
   const dx=pack.x-drone.x,dy=pack.y-drone.y,d=Math.hypot(dx,dy);
   if(d>55){pack.x=drone.x+dx/d*55;pack.y=drone.y+dy/d*55;}
-  for(const u of gusts) if(drone.x>u.x&&drone.x<u.x+u.w){if(u.up) drone.y-=.14; else drone.x-=.07;}
+  for(const u of gusts) if(drone.x>u.x&&drone.x<u.x+u.w){const k=u.up?'updraft':'headwind';if(!save.seen[k]){save.seen[k]=1;store();banner(u.up?'Updraft: it lifts you!':'Headwind: it slows you!',760);}if(u.up) drone.y-=.14; else drone.x-=.07;}
   if(shift.id==='wind') drone.x+=windNow()*.09;
   drone.y=Math.max(20,drone.y);
   if(kind==='fragile'&&!on.rocket){             // package speed relative to the drone
@@ -2235,7 +2243,7 @@ function draw(a){
       const q=(clock*(u.up?120:180)+i*97)%350;
       if(u.up) pill(u.x+i*29,H-60-q*1.6,3,26,1.5,'#fff'); else pill(u.x+350-q,90+i*42,30,3,1.5,'#fff');
     }
-    g.globalAlpha=1;text(u.up?'UPDRAFT':'HEADWIND',u.x+175,232,18,'#fff');
+    g.globalAlpha=1;
   }
   for(const n of anchors){
     if(n.broken||n.x>cam+W+60||n.x<cam-60) continue;
@@ -2281,7 +2289,7 @@ function draw(a){
   }
   if(hook){
     const k=Math.min(1,(hook.t+.017)/.07), hx=d.x+(hook.a.x-d.x)*k, hy=d.y+(hook.a.y-d.y)*k;           // the rope shoots out
-    line(hx,hy,d.x,d.y,'#5a3b28',5);line(hx,hy,d.x,d.y,rope,2);
+    line(hx-1,hy,d.x-1,d.y,INK,6);line(hx,hy,d.x,d.y,rope,3);
     if(hook.t<.18) ring(hook.a.x,hook.a.y,8+hook.t*70,'#fff');
   }
   if(!wrecked){                                       // tether with a slight sag
@@ -2334,9 +2342,10 @@ function draw(a){
   if(state!=='over'){                                      // no score panels over the delivery or crash scene
   const dark=theme%2?.86:.6, third=!training&&kind==='fragile', who2=level||state==='play'&&stops.some(o=>o.state==='wait'&&o.x>drone.x), px=Math.max(128,W*.4), up=level?0:18;     // no progress bar in Infinite, so the words move up
   if(level||who2||third) plate(px-10,12,W-px-52,(who2?70:48)-up+(third?18:0),'#1d1836',dark);                 // so cables never cross the words
+  const behind=d.x-cam<132&&d.y<hudLow+10&&state==='play';hudFade+=((behind?.35:1)-hudFade)*.15;g.globalAlpha=hudFade;
   hudLow=notch+10+(training?90:112+20*(['magnet','rocket','double','bubble'].filter(k=>on[k]).length+(styleAt()?1:0)));
   plate(6,10,104,training?90:112+20*(['magnet','rocket','double','bubble'].filter(k=>on[k]).length+(styleAt()?1:0))+(on.magnet||on.rocket||on.double||on.bubble||styleAt()?4:0),'#1d1836',dark);
-  text(Math.max(0,Math.floor((drone.x-100)/10))+' m',14,42,30,'#fff6e3','left');
+  text(Math.max(0,Math.floor((drone.x-100)/10))+' m',14,42,drone.x>10100?24:30,'#fff6e3','left');
   if(state!=='over'){sprite('coin',14,52,2.5,'#ffc44d');text(String(Math.floor(tips)),36,66,17*(1+coinPop*.25),coinPop>.3?'#ffe14d':'#fff6e3','left');}
   for(let i=0;i<3;i++) heart(14+i*24,77,i<hearts?'#ff4d5e':i===hearts&&heartPop>.25?'#ffffff':'#6b6478');
   if(!training&&state!=='over'){                         // Rush Hour meter, then a timer for each power-up
@@ -2348,9 +2357,10 @@ function draw(a){
     if(on.bubble) sprite('bubble',14,y,2.5,POWERS.bubble[2]);
     if(rush>0){                                           // slow colour change, no flashing
       const c=RAINBOW[Math.floor(clock*1.5)%6];
-      for(const [w,a] of [[18,.18],[10,.25],[4,.5]]){g.globalAlpha=a;box(0,-notch,w,H,c);box(W-w,-notch,w,H,c);}g.globalAlpha=1;      // soft glow at the sides
+      for(const [w,a] of [[18,.18],[10,.25],[4,.5]]){g.globalAlpha=a;box(0,-notch,w,H,c);box(W-w,-notch,w,H,c);}g.globalAlpha=hudFade;      // soft glow at the sides
     }
   }
+  g.globalAlpha=1;
   const done=training?lesson/LESSONS.length:level?Math.min(1,Math.max(0,(drone.x-100)/(goal-100))):0;
   if(level){box(bx-2,20,bw2+4,14,'#8f84c4');box(bx,22,bw2,10,'#1d1836');if(done>.02) box(bx+2,24,(bw2-4)*done,6,'#ffc44d');
     const ix=bx+(bw2-4)*done;stamp('hudbox'+cargoColor(),ix+2,27,12,12,()=>{pill(-10,-10,20,20,3,'#fff6e3');pill(-8,-8,16,16,2,cargoColor());box(-2,-8,4,16,'#6b4428');});   // your package
@@ -2377,11 +2387,11 @@ function draw(a){
     tip=drone.x<600?(hook?'Now let go to fly':'Hold to grab a hook'):drone.x<1100?'Stay off the striped street':'';
   if(tip&&!training&&state==='play') bold(tip,W/2,H*.56,24,'#fff');
   if(banners.length){                                      // big news: one line at a time, on its own label
-    const {msg,t,full=t}=banners[0], k=Math.min(1,(full-t)*8), rushing=msg==='RUSH HOUR!', y=rushing?104:H-notch-92+(1-k)*30;
-    g.globalAlpha=Math.min(1,t*5)*k;g.font='29px "Jersey 25",monospace';
+    const {msg,t,full=t}=banners[0], k=Math.min(1,(full-t)*8), rushing=msg==='RUSH HOUR!', y=H-notch-80+(1-k)*30;
+    g.globalAlpha=Math.min(1,t*5)*k;g.font='25px "Jersey 25",monospace';
     const full2=g.measureText(msg).width, fit=Math.min(1,(W-56)/full2), w=snap(full2*fit/2)+16;
-    const mid=rushing?bx+bw2/2:W/2;plate(mid-w-2,y-2,w*2+4,40,INK);plate(mid-w,y,w*2,36,rushing?'#ffc44d':'#f3e8cf');
-    text(msg,mid,y+27-(1-fit)*10,24*fit,'#2a1a12','center',true);g.globalAlpha=1;
+    const mid=W/2;plate(mid-w-2,y-2,w*2+4,36,INK);plate(mid-w,y,w*2,32,rushing?'#ffc44d':'#f3e8cf');
+    text(msg,mid,y+24-(1-fit)*8,20.8*fit,'#2a1a12','center',true);g.globalAlpha=1;
   }
   if(save.debug) text(`${state} | speed ${Math.hypot(drone.x-drone.px,drone.y-drone.py).toFixed(1)} | x ${drone.x|0} y ${drone.y|0}`,W/2,80,14,'#0f0');
 }
