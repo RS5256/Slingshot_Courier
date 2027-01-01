@@ -512,6 +512,7 @@ if(!navigator.vibrate&&'switch' in HTMLInputElement.prototype){
 let motes=[], banners=[], freeze=0, squash=0, flash=0, tint=0, heartPop=0, coinPop=0, wrecked=false, slowTo=.3;
 let ticks=0;                                     // seconds of effects time: keeps going while the world holds its breath
 let lean=0, leanV=0, gale=0;                     // how far the drone tips, and how hard the air rushes by
+let recoilX=0;                                   // the drone is shoved back for a moment when it strikes something
 let joltX=0, joltY=0, shakeX=0, shakeY=0;        // the camera is knocked in the direction of a hit, then settles
 let booms=[];                                    // where something was struck: a white flash, then a ring
 const boom=(x,y,size,c)=>{booms.push({x,y,size,c,t:0});if(booms.length>4) booms.shift();};
@@ -537,9 +538,9 @@ function stepWreck(){                          // the drone spins off, bounces o
 const banner=(msg,note=990)=>{banners.push({msg,t:msg==='RUSH HOUR!'?1:1.5,note});};       // big news gets its own spot, one at a time
 function effects(){
   const dt=1/60;
-  ticks+=dt;music();shake=shake<1.5?0:shake*.88;joltX*=-.72;joltY*=-.72;if(Math.abs(joltX)+Math.abs(joltY)<1) joltX=joltY=0;shakeX=(Math.random()-.5)*shake+joltX;shakeY=(Math.random()-.5)*shake+joltY;
+  ticks+=dt;recoilX=recoilX>-1?0:recoilX*.84;music();shake=shake<1.5?0:shake*.88;joltX*=-.72;joltY*=-.72;if(Math.abs(joltX)+Math.abs(joltY)<1) joltX=joltY=0;shakeX=(Math.random()-.5)*shake+joltX;shakeY=(Math.random()-.5)*shake+joltY;
   for(const b of booms) b.t++;if(booms.length&&booms[0].t>14) booms.shift();
-  if(recoil&&++recoil.t>9) recoil=null;if(wreck) stepWreck();wind(state==='play'&&!waiting?gale:0);
+  if(recoil&&++recoil.t>6) recoil=null;if(wreck) stepWreck();wind(state==='play'&&!waiting?gale:0);
   zoom+=((slow>0&&state==='play'&&!training?(combo>2?1.35:1.18):1)-zoom)*.12;
   squash*=.8;flash*=.88;tint=Math.max(0,tint-dt);heartPop*=.88;coinPop*=.85;if(pulse&&++pulse.t>12) pulse=null;rushShow=Math.max(0,rushShow-dt);if(hop) stepHop();stylePop*=.92;
   for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vy+=.3;if(b.y>H-34&&b.vy>0&&!b.low){b.y=H-34;b.vy*=-.45;b.vx*=.7;b.low=b.vy>-1.5;}}
@@ -1385,7 +1386,7 @@ let state='menu', level=0, drone, pack, anchors, signs, pops, trail, hook, camX,
 function body(x,y,px){return {x,y,px,py:y,ox:x,oy:y};}
 let bits=[], shake=0, slow=0, zoom=1, revived=false;       // revived = this run's second chance was offered
 function reset(){
-  bits=[];shake=0;slow=0;zoom=1;motes=[];banners=[];freeze=squash=flash=tint=heartPop=coinPop=0;wrecked=false;wreck=recoil=null;booms=[];lean=leanV=gale=joltX=joltY=0;
+  bits=[];shake=0;slow=0;zoom=1;motes=[];banners=[];freeze=squash=flash=tint=heartPop=coinPop=0;wrecked=false;wreck=recoil=null;booms=[];recoilX=0;lean=leanV=gale=joltX=joltY=0;
   drone=body(100,300,94); pack=body(100,355,94);
   anchors=[];signs=[];pops=[];trail=[];hook=null;holding=false;look=0;furthest=100;fast=false;nextX=220;camX=oldCam=drone.x-W*.3;
   hearts=3;tips=0;hurtT=0;combo=0;waiting=true;
@@ -1651,7 +1652,7 @@ function step(){
         pops.push({x:drone.x,y:drone.y-30,t:1,msg:'Saved by the bubble!'});
       }
       if(!s.hit&&hurtT<=0){
-        s.hit=true;s.jolt=ticks;slow=0;knock(-12,-4,11);leanV-=.22;zoom=1+.05*calm;hearts--;freeze=.085;tint=.12;heartPop=1;
+        s.hit=true;s.jolt=ticks;slow=0;knock(-12,-4,11);recoilX=-26;leanV-=.22;zoom=1+.05*calm;hearts--;freeze=.085;tint=.12;heartPop=1;
         {const near=gapTo(drone,DRONE,s)<=gapTo(pack,CARGO[kind].shape,s)?drone:pack, cx=Math.max(s.x,Math.min(s.x+s.w,near.x)), cy=Math.max(s.y,Math.min(s.y+s.h,near.y));boom(cx,cy,30,'#ff8a1f');shards(cx,cy,save.quality?5:3,-5,['#ff4257','#fff6e3','#ffc928']);}
         drone.px=drone.x-(drone.x-drone.px)*(.75+.1*save.up.bumper);drone.py+=3;              // knocked back and up, so it is felt but never fatal by itself
         hiss('lowpass',2600,500,.16,.28);zap('sine',180,48,.24,.34);zap('triangle',400,170,.16,.12);burst(drone.x+14,drone.y+8,12,['#fff6e3','#ffc928','#ff8a1f'],6);if(kind==='fragile') cond=Math.max(0,cond-25+6*save.up.bumper);hurtT=1;combo=0;style=0;buzz([45,35,35]);
@@ -1743,7 +1744,7 @@ function crash(){                              // package bursts apart
   const vx=drone.x-drone.px, vy=drone.y-drone.py, street=Math.max(pack.y,drone.y)>H-60;
   wrecked=true;wreck={x:drone.x,y:Math.min(drone.y,H-44),vx:street?vx*.7:-vx*.35,vy:street?-Math.min(7,3+Math.abs(vy)*.4):-5,turn:lean,spin:street?.16:-.2,t:0,still:false};
   freeze=.1;knock(street?-3:-12,street?12:0,16);zoom=1+.1*calm;buzz([60,30,110]);
-  hurtT=0;banners=[];pops=[];boom(wreck.x,street?H-40:wreck.y,54,'#ff8a1f');shards(wreck.x,wreck.y,6,5,['#8d87a0','#5d5878',color('drone')]);squash=street?-1.6:0;
+  hurtT=recoilX=0;banners=[];pops=[];boom(wreck.x,street?H-40:wreck.y,54,'#ff8a1f');shards(wreck.x,wreck.y,6,5,['#8d87a0','#5d5878',color('drone')]);squash=street?-1.6:0;
   burst(pack.x,Math.min(pack.y,H-40),16,['#fff6e3','#ffc928','#ff8a1f'],9,8,.45);
   if(street) for(let i=0;i<14;i++) motes.push({x:wreck.x,y:H-36,vx:(i%2?1:-1)*(3+Math.random()*9),vy:-Math.random()*1.6,c:i%3?'#d8d0e4':'#8d87a0',size:12,t:.55,life:.55});      // dust along the street
   hiss('lowpass',3200,200,.38,.36);zap('sine',160,36,.42,.42);zap('square',320,80,.26,.06);hiss('highpass',2500,4500,.09,.08,.16);hiss('highpass',3000,5000,.07,.05,.3);
@@ -2586,6 +2587,7 @@ function draw(a){
   const cs=snap(cam);                                    // the drone and its friends are placed against the screen, so they never shiver as the city slides by
   const at=p=>({x:cs+snap(p.ox+(p.x-p.ox)*a-cam),y:p.oy+(p.y-p.oy)*a});
   const d=wreck?{x:cs+snap(wreck.x-cam),y:wreck.y}:at(drone), p=at(pack), rope=color('rope');
+  if(recoilX){const q=snap(recoilX);d.x+=q;p.x+=q;}
   const bw=Math.ceil(W/U), bh=Math.ceil(H/U);
   if(buf.width!==bw||buf.height!==bh){buf.width=bw;buf.height=bh;}
   const span=bw*U/W*100+'%';if(span!==worldWide) buf.style.width=worldWide=span;
@@ -2634,7 +2636,7 @@ function draw(a){
     }
     g.globalAlpha=1;
   }
-  const sway=n=>n.tug===undefined?0:Math.exp(-(ticks-n.tug)*5)*Math.cos((ticks-n.tug)*26)*7*(hook&&hook.a===n?1:-.8);      // a hook dips as you grab it and springs back after
+  const sway=n=>n.tug===undefined?0:Math.exp(-(ticks-n.tug)*5)*Math.cos((ticks-n.tug)*26)*11*(hook&&hook.a===n?1:-.7);      // a hook dips as you grab it and springs back after
   for(const o of anchors){
     if(o.broken||o.x>cam+W+60||o.x<cam-60||ride&&!ride.out) continue;
     const q=sway(o), n=Math.abs(q)>1?{...o,y:o.y+q}:o;
@@ -2647,7 +2649,7 @@ function draw(a){
   }
   for(const o of signs){
     if(o.broken||o.x>cam+W+60) continue;
-    const q=o.jolt?ticks-o.jolt:9, s=q<.7?{...o,x:o.x+Math.exp(-q*5)*Math.sin(q*30+.6)*14}:o;       // rattles when hit
+    const q=o.jolt?ticks-o.jolt:9, s=q<.7?{...o,x:o.x+Math.exp(-q*4)*Math.sin(q*26+.9)*24}:o;       // rattles when hit
     if(s.traffic){                                          // a red courier with a blinking light
       const f=Math.floor(performance.now()/90)%2;stamp('traffic'+f+s.hit,s.x+22,s.y+8,54,36,()=>paintDrone({x:0,y:0},s.hit?'#8d8794':'#e0453f',f*5,f*3),INK);
       if(f) box(snap(s.x+20),snap(s.y-10),4,4,'#fff6c8');continue;
@@ -2704,12 +2706,12 @@ function draw(a){
     const len=Math.hypot(hx-d.x,hy-d.y)||1, loose=Math.max(0,1-hook.t/.24), wave=loose*loose*13*Math.cos(hook.t*48);
     if(wave>1||wave<-1){                                   // it ripples, then snaps tight
       const nx=-(hy-d.y)/len*wave, ny=(hx-d.x)/len*wave, pts=[];for(let i=0;i<=8;i++){const q=i/8,b=Math.sin(q*Math.PI*2)*(1-q*.4);pts.push([d.x+(hx-d.x)*q+nx*b,d.y+(hy-d.y)*q+ny*b]);}
-      for(const [o,c,w] of [[1,INK,6],[0,rope,3]]) for(let i=0;i<8;i++) line(pts[i][0]-o,pts[i][1],pts[i+1][0]-o,pts[i+1][1],c,w);
-    }else{line(hx-1,hy,d.x-1,d.y,INK,6);line(hx,hy,d.x,d.y,rope,3);}
+      for(const [o,c,w] of [[1,INK,6],[0,rope,3]]) for(let i=0;i<8;i++) line(pts[i][0]-o,pts[i][1],pts[i+1][0]-o,pts[i+1][1],o||hook.t<.07||hook.t>.13?c:'#fff',w);          // and flashes as it takes the weight
+    }else{line(hx-1,hy,d.x-1,d.y,INK,6);line(hx,hy,d.x,d.y,hook.t>.07&&hook.t<.13?'#fff':rope,3);}
     if(hook.t<.18) ring(hook.a.x,hook.a.y,8+hook.t*70,'#fff');
   }
   if(recoil&&!hook){                                       // let go: the line whips back to the drone
-    const q=1-(recoil.t+1)/11, x=d.x+(recoil.x-d.x)*q, y=d.y+(recoil.y-d.y)*q+Math.sin(q*Math.PI)*34;
+    const q=1-(recoil.t+1)/8, x=d.x+(recoil.x-d.x)*q, y=d.y+(recoil.y-d.y)*q+Math.sin(q*Math.PI)*34;
     for(const [o,c,w] of [[1,INK,6],[0,rope,3]]){line(d.x-o,d.y,(d.x+x)/2-o,(d.y+y)/2+14,c,w);line((d.x+x)/2-o,(d.y+y)/2+14,x-o,y,c,w);}
   }
   if(!wrecked){                                       // tether with a slight sag
