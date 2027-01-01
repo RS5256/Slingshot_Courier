@@ -665,7 +665,7 @@ function effects(){
   ticks+=dt;recoilX=recoilX>-1?0:recoilX*.84;music();shake=shake<1.5?0:shake*.88;joltX*=.8;joltY*=.8;if(Math.abs(joltX)+Math.abs(joltY)<.4) joltX=joltY=0;shakeX=Math.sin(ticks*52)*shake*.35+joltX;shakeY=Math.sin(ticks*61)*shake*.35+joltY;      // one push that eases back, with a soft tremble
   for(const b of booms) b.t++;if(booms.length&&booms[0].t>14) booms.shift();
   if(recoil&&++recoil.t>6) recoil=null;if(wreck) stepWreck();wind(state==='play'&&!waiting?gale:0);
-  zoom+=((slow>0&&state==='play'&&!training?(combo>2?1.35:1.18):1)-zoom)*.12;
+  zoom+=((slow>0&&state==='play'&&!training?(combo>2?1.35:1.18):hop&&wreck?1+.14*calm:1)-zoom)*(hop?.06:.12);      // after a crash the view leans in on the parcel
   squash*=.8;flash*=.88;tint=Math.max(0,tint-dt);heartPop*=.88;coinPop*=.85;if(pulse&&++pulse.t>12) pulse=null;rushShow=Math.max(0,rushShow-dt);if(hop) stepHop();stylePop*=.92;
   for(const b of bits){b.x+=b.vx;b.y+=b.vy;b.vy+=.3;if(b.y>H-34&&b.vy>0&&!b.low){b.y=H-34;b.vy*=-.45;b.vx*=.7;b.low=b.vy>-1.5;}if(b.left) b.left--;}
   if(bits.length) bits=bits.filter(b=>b.left!==0);
@@ -1944,7 +1944,7 @@ function drawHop(){
   for(let i=0;i<16;i++){const a=i*.393;box(snap(h.x+Math.cos(a)*q)-2,snap(FLOOR+Math.sin(a)*q*.5)-2,6,6,hit?'#7dffb0':'#fff6e3');}
   drawCargo({x:h.x,y:h.y});g.globalAlpha=1;
 }
-const drawHopTip=()=>{if((save.hops||0)<9) bold('Tap when it lands!',W/2,H*.64,24,'#fff');};
+const drawHopTip=()=>{if((save.hops||0)<9) bold('Tap as the parcel lands!',W/2,H*.64,24,'#fff');};
 function crash(){                              // package bursts apart
   const vx=drone.x-drone.px, vy=drone.y-drone.py, street=Math.max(pack.y,drone.y)>H-60;
   wrecked=true;wreck={x:drone.x,y:Math.min(drone.y,H-44),vx:street?vx*.7:-vx*.35,vy:street?-Math.min(7,3+Math.abs(vy)*.4):-5,turn:lean,spin:street?.16:-.2,t:0,still:false};
@@ -3074,7 +3074,7 @@ const pts=[[d.x,d.y],[(d.x+x)/2,(d.y+y)/2+14],[x,y]];cord(pts,INK,7);cord(pts,ro
   sharpAge=0;sharpNow=false;grain=U;
   g=main;wipe();g.imageSmoothingEnabled=false;
   g.setTransform(scale,0,0,scale,0,0);
-  const zx=p.x-cam, zy=p.y;                              // zoom toward the package
+  const zx=Math.max(0,Math.min(W,p.x-cam)), zy=Math.max(0,Math.min(H,p.y));                              // zoom toward the package
   const px=innerHeight/H;zoomWorld(zoom,zx*px,zy*px);
   g.save();if(zoom>1.004){g.translate(zx,zy);g.scale(zoom,zoom);g.translate(-zx,-zy);}
   for(const l of labels) text(...l);
@@ -3094,11 +3094,12 @@ const pts=[[d.x,d.y],[(d.x+x)/2,(d.y+y)/2+14],[x,y]];cord(pts,INK,7);cord(pts,ro
   hudLow=notch+10+(training?90:112+20*(['magnet','rocket','double','bubble'].filter(k=>on[k]).length+(styleAt()>1?1:0)));
   text(Math.max(0,Math.floor((drone.x-100)/10))+' m',14,42,drone.x>10100?24:30,'#fff6e3','left');
   if(state!=='over'){stamp('hudcoin',21,59,12,12,()=>{dot(0,0,10,INK);dot(0,0,8,'#e8941c');pill(-8,-8,14,14,7,'#ffc928');pill(-4,-6,8,10,4,'#ffe14d');box(-2,-4,4,8,'#e09a1a');box(-6,-4,2,6,'#fff6c8');});text(String(Math.floor(tips)),36,66,17*(1+coinPop*.25),coinPop>.3?'#ffe14d':'#fff6e3','left');}
-  for(let i=0;i<3;i++) heart(14+i*24,77,i<hearts?'#ff4d5e':i===hearts&&heartPop>.25?'#ffffff':'#6b6478');
+  const showHearts=training||hearts<3||heartPop>.05||drone.x<700, hy=training?77:101;      // full hearts step aside once you are under way
+  if(showHearts) for(let i=0;i<3;i++) heart(14+i*24,hy,i<hearts?'#ff4d5e':i===hearts&&heartPop>.25?'#ffffff':'#6b6478');
   if(!training&&state!=='over'){                         // Rush Hour meter, then a timer for each power-up
     const full=rush>0?rush/RUSH_TIME:rushMeter/100, bar=(y,k,c)=>{box(30,y-2,58,14,'#8f84c4');box(32,y,54,10,'#1d1836');box(34,y+2,snap(50*Math.min(1,k)),6,c);};
-    for(const [a,b] of [[-2,0],[2,0],[0,-2],[0,2]]) sprite('bolt',16+a,102+b,2.5,INK);sprite('bolt',16,102,2.5,'#ffe14d');bar(105,full,rush>0?RAINBOW[Math.floor(clock*4)%6]:'#ffe14d');
-    let y=130;
+    for(const [a,b] of [[-2,0],[2,0],[0,-2],[0,2]]) sprite('bolt',16+a,76+b,2.5,INK);sprite('bolt',16,76,2.5,'#ffe14d');bar(79,full,rush>0?RAINBOW[Math.floor(clock*4)%6]:'#ffe14d');
+    let y=showHearts?130:104;
     if(styleAt()>1){const c=['','#7fe0ff','#ff8fd0','#ffe14d'][styleAt()];text('STYLE x'+STYLE[styleAt()][1],14,y+11,13,stylePop>.4?'#fff':c,'left');box(14,y+15,snap(84*Math.min(1,styleT/STYLE_TIME)),2,c);y+=22;}
     for(const k of ['magnet','rocket','double']) if(on[k]>0){sprite(k,14,y,2,POWERS[k][2]);bar(y+1,on[k]/POWERS[k][1],POWERS[k][2]);y+=20;}
   }
