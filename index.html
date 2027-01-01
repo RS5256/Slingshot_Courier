@@ -983,7 +983,7 @@ function smash(s){
   const pay=Math.round(10*cashX());
   s.broken=true;knock(-3,1,2);tips+=pay;tally.smash+=pay;
   buzz(25);hiss('lowpass',2600,500,.18,.24);zap('sine',190,60,.16,.22);zap('square',300,140,.1,.04);
-  blaze=calm;boom(s.x+s.w/2,s.y+s.h/2,36,'#ffc928');shards(s.x+s.w+8,s.y+s.h/2,save.quality?8:4,11,['#ff4257','#d92c48','#ff6b6b']);
+  blaze=calm;boom(s.x+s.w/2,s.y+s.h/2,36,'#ffc928');shards(Math.max(s.x+s.w+8,drone.x+50),s.y+s.h/2,save.quality?8:4,11,['#ff4257','#d92c48','#ff6b6b']);
   burst(s.x+s.w,s.y+s.h/2,7,['#ff8a1f','#ffc928'],6,4,.35);
   pops.push({x:s.x,y:s.y-15,t:.8,msg:'Smash! +$'+pay});
 }
@@ -3037,6 +3037,10 @@ const pts=[[d.x,d.y],[(d.x+x)/2,(d.y+y)/2+14],[x,y]];cord(pts,INK,7);cord(pts,ro
     const mx=(d.x+p.x)/2,my=(d.y+p.y)/2+4;
     if(!handoff&&(!ride||ride.out||ride.type==='duck'))cord([[d.x,d.y],[mx,my],[p.x,p.y]],'#fff',3.5);
   }
+  for(const b of bits) if(b.plate&&b.y<H+20){                  // broken pieces pass behind the drone, never over its face
+    const k=b.r*Math.min(1,b.left/8), w=k*1.5;g.save();g.translate(b.x,b.y);g.rotate(b.left*.16*Math.sign(b.vx||1));
+    g.fillStyle=INK;g.fillRect(-w-2,-k-2,w*2+4,k*2+4);g.fillStyle=b.c;g.fillRect(-w,-k,w*2,k*2);g.fillStyle='rgba(20,10,30,.4)';g.fillRect(-w*.3,-k,w*.6,k*2);g.restore();
+  }
   if(!wrecked&&!ride){glow(d.x,d.y+18,th.night?64:44,'#ff9a3c',th.night?.55:.3);
     if(th.night&&!rushing){const q=d.x+18,w=d.y-2;g.fillStyle='#bfeaff';for(const [l,a] of [[190,.05],[130,.06],[74,.08]]){g.globalAlpha=a;g.beginPath();g.moveTo(q,w-3);g.lineTo(q+l,w-l*.1);g.lineTo(q+l,w+l*.34);g.lineTo(q,w+5);g.fill();}g.globalAlpha=1;}}      // headlight after dark
   drawRide(d,false);
@@ -3059,11 +3063,7 @@ const pts=[[d.x,d.y],[(d.x+x)/2,(d.y+y)/2+14],[x,y]];cord(pts,INK,7);cord(pts,ro
     const q=b.size;if(b.t<3){const w=q*(.55+b.t*.12);for(let i=0;i<4;i++){const a=i*.785+.4;line(b.x-Math.cos(a)*w,b.y-Math.sin(a)*w,b.x+Math.cos(a)*w,b.y+Math.sin(a)*w,b.c,8);line(b.x-Math.cos(a)*w*.8,b.y-Math.sin(a)*w*.8,b.x+Math.cos(a)*w*.8,b.y+Math.sin(a)*w*.8,'#fff',4);}dot(b.x,b.y,w*.5,b.c);dot(b.x,b.y,w*.4,'#fff');}
     else{const k=(b.t-3)/12, w=k<.5?6:4;for(let i=0;i<14;i++){const a=i*.449;box(snap(b.x+Math.cos(a)*q*(.7+k)-w/2),snap(b.y+Math.sin(a)*q*(.7+k)-w/2),w,w,k<.5?'#fff6e3':b.c);}}
   }
-  for(const b of bits) if(b.y<H+20){
-    if(!b.plate){dot(b.x,b.y,b.r||4,b.c);continue;}
-    const k=b.r*Math.min(1,b.left/8), w=k*1.5;g.save();g.translate(b.x,b.y);g.rotate(b.left*.16*Math.sign(b.vx||1));
-    g.fillStyle=INK;g.fillRect(-w-2,-k-2,w*2+4,k*2+4);g.fillStyle=b.c;g.fillRect(-w,-k,w*2,k*2);g.fillStyle='rgba(20,10,30,.4)';g.fillRect(-w*.3,-k,w*.6,k*2);g.restore();
-  }
+  for(const b of bits) if(b.y<H+20&&!b.plate) dot(b.x,b.y,b.r||4,b.c);
   for(const m of motes){const q=Math.max(U,snap(m.size*m.t/m.life));box(snap(m.x),snap(m.y),q,q,m.c);}
   if(save.debug){                              // hitboxes and hook points
     g.strokeStyle='#0f0';g.lineWidth=U;
