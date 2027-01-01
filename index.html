@@ -278,7 +278,7 @@ function award(id){
 const color=k=>SHOP[k].find(i=>i[0]===save[k])[1];
 
 /* ---------- screen size and pre-drawn background ---------- */
-let detail=3;                                    // drops by itself, mid-flight, on a phone that can't keep up
+let trial=0, detail=3;                                    // drops by itself, mid-flight, on a phone that can't keep up
 let strained=false, beats=0, misses=0, usual=1/60;      // strained = this phone keeps missing frames, so the top layer gets lighter from the next run
 let W=400, scale=1, notch=0;                   // notch = room for the phone's camera, in game units
 function resize(){
@@ -2968,6 +2968,13 @@ function zoomWorld(k,x,y){                                // close-ups are done 
   if(t!==worldZoom) buf.style.transform=worldZoom=t;
 }
 const wipe=()=>{main.setTransform(1,0,0,1,0,0);main.clearRect(0,0,cv.width,cv.height);};
+const bands=new WeakMap();
+function band(c){                                        // the rows of a skyline that hold any picture, so its empty sky is never drawn
+  let q=bands.get(c);if(q) return q;
+  const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data, full=y=>{for(let i=y*c.width*4+3,e=i+c.width*4;i<e;i+=4) if(d[i]) return true;return false;};
+  let y=0,z=c.height;while(y<z-1&&!full(y)) y++;while(z>y+1&&!full(z-1)) z--;
+  bands.set(c,q=[y,z-y]);return q;
+}
 function draw(a){
   const cam=oldCam+(camX-oldCam)*a;                      // blend between physics steps
   const cs=snap(cam);                                    // the drone and its friends are placed against the screen, so they never shiver as the city slides by
@@ -2996,7 +3003,7 @@ function draw(a){
   if(save.quality&&!rushing) for(let i=0;i<5;i++) cloud(i%3,((i*173-cam*(.04+i%2*.03)-t*3)%(W+200)+W+200)%(W+200)-160,[120,196,92,246,158][i],th);
   for(const [img,speed] of save.quality?[[th.back,.07],[th.far,.15],[th.near,.35]]:[[th.near,.35]]){
     if(img===th.near){if(!rushing) passer(cam,th);if(!rushing&&!th.night&&save.quality) glow(...sunAt(th),130,th.sun,.5,'sun');}      // sunlight washes over the skyline
-    const wide=img.width*U,pic=rushing?rushed(img):img;for(let x=-((cam*speed)%wide+wide)%wide;x<W;x+=wide) g.drawImage(pic,snap(x),0,wide,img.height*U);
+    const wide=img.width*U,pic=rushing?rushed(img):img;for(let x=-((cam*speed)%wide+wide)%wide;x<W;x+=wide){const [y,h]=band(pic);g.drawImage(pic,0,y,img.width,h,snap(x),y*U,wide,h*U);}
   }
   street(cam,th,t);const veil=rushing?'#4a2a72':th.night?'#1b1440':'#8fa3b8';g.globalAlpha=.06;for(let i=0;i<3;i++) box(-4,H-118+i*10,W+8,92-i*10,veil);g.globalAlpha=1;rushReady(th);      // street life stays behind the flight
   g.save();g.translate(snap(shakeX)-cs,snap(shakeY));
@@ -3229,7 +3236,10 @@ function loop(now){
   const real=Math.min(.1,(now-last)/1000);last=now;
   if(state==='play'&&!waiting&&real>0){                   // compared with this screen's own rhythm, so Low Power Mode doesn't count
     usual+=(real-usual)*(real<usual?.2:.1);beats++;if(real>usual*1.7) misses++;
-    if(beats>=120){if(misses>beats*.07||usual>.0205&&usual<.031){if(detail>1) detail--; else strained=true;}beats=misses=0;}
+    if(beats>=80){
+      if(usual>=.031&&detail>1&&!trial){trial=detail;detail=1;}              // 30 a second: too much to draw, or a phone saving power? try the light version once
+      else if(trial>0){if(usual>=.031) detail=trial;trial=-1;}             // no faster, so it is the phone: go back to the smooth version
+      else if(misses>beats*.07||usual>.0205&&usual<.031){if(detail>1) detail--; else strained=true;}beats=misses=0;}
   }
   // screens tick evenly but report it unevenly, which would make everything tremble: use the true beat when it is close
   let beat=real;for(const b of [1/60,1/120,1/30]) if(Math.abs(real-b)<b*.2) beat=b;
