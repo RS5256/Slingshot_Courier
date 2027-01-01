@@ -2437,7 +2437,7 @@ function levels(w){
   screen('levels'+world,()=>header('ROUTES')+'<div class="tabs">'+DISTRICT.map(([n],k)=>btn(n,()=>levels(k),k===world?'on':'')).join('')+'</div>'
     +`<div class="scene route">${routePic(world,Math.max(0,Math.min(9,open)))}${ROUTE.map(stop).join('')}`
     +btn(`<span><small>Next up</small>${gate[0]}</span>${ready?ico('play',2):ico('lock',2)}`,gate[1],'gate',!ready)
-    +(here<0?'':actor(hoverArt('glad'),30,11,180,ROUTE[here][1]-36,ROUTE_H,'bob'))+'</div>'
+    +(here<0?'':actor(hoverArt('glad'),30,11,180,here===7?126:ROUTE[here][1]-36,ROUTE_H,'bob'))+'</div>'
     +`<p style="margin:0"><small>${here<0?['Signs and steady hooks','Magnet cranes reel you in fast','Bobbing blimps and glass that breaks'][world]:'Next: '+CARGO[cargoFor(save.unlocked)].name.toLowerCase()+' for '+CUSTOMERS[save.unlocked-1][0]}</small></p>`+btn('Training',train,'two slim'));
   const el=$('box').querySelector('.stop.next');if(el&&el.getBoundingClientRect().bottom>innerHeight-20) el.scrollIntoView({block:'center'});
 }
