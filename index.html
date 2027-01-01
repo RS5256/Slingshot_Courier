@@ -262,6 +262,7 @@ function resize(){
   cv.width=innerWidth*d; cv.height=innerHeight*d;
   scale=cv.height/H; W=cv.width/scale;
   notch=$('notch').offsetHeight*H/innerHeight;
+  if(loaded) sharpNow=true;
 }
 addEventListener('resize',resize); resize();
 if(window.ResizeObserver) new ResizeObserver(resize).observe($('notch'));
@@ -2228,7 +2229,7 @@ function bold(t,x,y,s,c){                                  // outlined words tha
   }
   const k=s*1.2/w.size;g.drawImage(w.art,x-w.wide*k/2,y-(w.size+4)*k,w.wide*k,w.tall*k);
 }
-let worldWide='', worldZoom='';
+let worldWide='', worldZoom='', sharpAge=0, sharpNow=true;
 function zoomWorld(k,x,y){                                // close-ups are done by the browser too
   const t=k>1.004?`translate(${x}px,${y}px) scale(${k.toFixed(3)}) translate(${-x}px,${-y}px)`:'';
   if(t!==worldZoom) buf.style.transform=worldZoom=t;
@@ -2358,7 +2359,19 @@ function draw(a){
   else if(atRoof&&state==='play') bubble('Over here!',custX(),ROOF_Y-20-headTop(LOOKS[training?CUSTOMERS.length:level-1]));
   for(const q of pops) if(q.msg.startsWith('Close')&&q.t>.6)
     for(let i=0;i<8;i++){const a=i*.785,k=(1-q.t)*60+8;line(q.x+Math.cos(a)*k,q.y+30+Math.sin(a)*k,q.x+Math.cos(a)*(k+7),q.y+30+Math.sin(a)*(k+7),'#fff3a0',2);}
+  if(state==='play'&&hook&&hook.t>.25&&drone.x-drone.px>3&&drone.y-drone.py<-1.5){
+    const q=at(drone);g.globalAlpha=.8;
+    for(let j=0;j<8;j+=2) box(snap(q.x)-j-2,snap(q.y)-44+j,j*2+4,2,'#fff3a0');
+    if(training||(save.boosts||0)<5) text('release',q.x,q.y-50,11,'#fff3a0');
+    g.globalAlpha=1;
+  }
   g.restore();
+  if(theme===3&&save.quality) for(let i=0;i<30;i++) box(snap((i*97+clock*20)%W),snap((i*53+clock*(40+i%5*8))%H),4,4,'#fff');
+  if(flash>.02){g.globalAlpha=flash;box(0,0,W,H,'#fff');g.globalAlpha=1;}
+  // words and panels change slowly, so they are redrawn less often than the world
+  const wait=labels.length||zoom>1.004||worldZoom||state!=='play'?1:pops.length||banners.length?2:3;
+  if(++sharpAge<wait&&!sharpNow) return;
+  sharpAge=0;sharpNow=false;
   g=main;wipe();g.imageSmoothingEnabled=false;
   g.setTransform(scale,0,0,scale,0,0);
   const zx=p.x-cam, zy=p.y;                              // zoom toward the package
@@ -2367,12 +2380,10 @@ function draw(a){
   for(const l of labels) text(...l);
   g.restore();
   if(state==='menu') return;
-  if(theme===3&&save.quality) for(let i=0;i<30;i++) dot((i*97+clock*20)%W,(i*53+clock*(40+i%5*8))%H,2,'#fff');
   for(const q of pops) if(q.sx!==undefined){              // words bounce in, then float up
     const k=q.age<.07?.6+q.age*8:q.age<.15?1.16-(q.age-.07)*2:1;
     bold(q.msg,q.sx,q.sy,21*k*Math.min(1,q.t*8),'#ffe14d');
   }
-  if(flash>.02){g.globalAlpha=flash;box(0,0,W,H,'#fff');g.globalAlpha=1;}
   g.translate(0,notch);                                  // keep the score clear of the camera
   const bx=Math.max(128,W*.4), bw2=W-bx-72;
   if(state!=='over'){                                      // no score panels over the delivery or crash scene
@@ -2411,12 +2422,6 @@ function draw(a){
   }
   if(level||who2||third) text(training?'TRAINING':level?'LEVEL '+level:event?'WEEKEND':daily?'DAILY':'INFINITE',bx+bw2/2,52-up,16,'#b9aee0');
   if(third) text(CARGO[kind].name+(kind==='fragile'?' '+Math.round(cond)+'%':''),bx+bw2/2,(who2?92:70)-up,15,'#ffd23f');
-  }
-  if(state==='play'&&hook&&hook.t>.25&&drone.x-drone.px>3&&drone.y-drone.py<-1.5){
-    const q=at(drone);g.globalAlpha=.8;
-    for(let j=0;j<8;j+=2) box(q.x-j-2,q.y-44+j,j*2+4,2,'#fff3a0');
-    if(training||(save.boosts||0)<5) text('release',q.x,q.y-50,11,'#fff3a0');
-    g.globalAlpha=1;
   }
   let tip=waiting?'Tap and hold to swing':'';
   if(level===1&&!training&&!waiting&&state==='play')     // teach by doing
