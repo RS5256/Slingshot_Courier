@@ -2796,6 +2796,12 @@ function picture(key,rx,ry,paint,edge){                         // rx, ry = room
 function stamp(key,x,y,rx,ry,paint,edge){g.drawImage(picture(key,rx,ry,paint,edge),snap(x)-rx,snap(y)-ry,rx*2,ry*2);}
 // The drone, the parcel and the pets glide and turn freely. Their pixels are first blown up, hard-edged, then placed
 // with soft edges, so each one is a solid little square that moves smoothly and never redraws itself.
+const bubbles={};
+function bubbleArt(r){                                    // a clear bubble: faint inside, bright edge, one shine
+  return bubbles[r]=bubbles[r]||layer(r*2+2,r*2+2,q=>{q.setTransform(1,0,0,1,0,0);
+    for(let y=0;y<r*2+2;y++) for(let x=0;x<r*2+2;x++){const a=x-r-.5,b=y-r-.5,k=Math.hypot(a,b)/r;if(k>1) continue;
+      const shine=k>.72&&k<.86&&Math.abs(Math.atan2(b,a)+2.3)<.24;q.fillStyle=shine?'rgba(255,255,255,.75)':k>.95?'rgba(190,242,255,.95)':k>.88?'rgba(127,224,255,.35)':'rgba(127,224,255,.1)';q.fillRect(x,y,1,1);}});
+}
 const big=new WeakMap();
 function smooth(c,x,y,angle=0){
   let q=big.get(c);if(!q){q=layer(c.width*6,c.height*6,k=>{k.imageSmoothingEnabled=false;k.drawImage(c,0,0,c.width*6,c.height*6);});big.set(c,q);}
@@ -2897,7 +2903,7 @@ function draw(a){
   const t=performance.now()/1000;
   if(rushing) drawSky(RUSH_SKY(),0); else{const q=backdrop(th);g.drawImage(q,0,0,q.width*U,H);}
   if(rushing){                                            // the whole sky lights up behind the drone
-    const cx=d.x-cam,cy=d.y,turn=t/5;g.fillStyle='#ffd27a';g.globalAlpha=.03+.1*Math.max(0,1-(RUSH_TIME-rush)/1.3);
+    const cx=d.x-cam,cy=d.y,turn=t/5;g.fillStyle='#ffd27a';g.globalAlpha=.11*Math.max(0,1-(RUSH_TIME-rush)/1.3);
     for(let i=0;i<8;i++){const q=turn+i*.785;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(q)*900,cy+Math.sin(q)*900);g.lineTo(cx+Math.cos(q+.26)*900,cy+Math.sin(q+.26)*900);g.fill();}
     g.globalAlpha=1;for(let i=0;i<8;i++){const q=i%3,x=snap(W+40-((t*(260+q*170)+i*137)%(W+120))),y=snap(190+(i*83)%300),c=i%2?'#ffe14d':'#ffb0e0';box(x,y,16+q*14,2,c);box(x-2,y-2,6,6,q?c:'#fff6e3');}      // stars rush past
   }else if(th.night) for(let i=0;i<7;i++){const x=snap((i*211+40)%W),y=snap((i*97)%300+30);if(Math.sin(t*1.3+i*1.7)>.2){box(x-2,y,6,2,'#fff');box(x,y-2,2,6,'#fff');}}      // a few stars twinkle
@@ -3017,8 +3023,8 @@ const pts=[[d.x,d.y],[(d.x+x)/2,(d.y+y)/2+14],[x,y]];cord(pts,INK,7);cord(pts,ro
   drawRide(d,false);
   droneArt({x:d.x,y:d.y,main:true,pale:hurtT>0&&!wrecked&&state==='play'&&!waiting&&!ride&&Math.floor(hurtT*12)%2>0});   // flashes white while it can't be hurt
   drawRide(d,true);
-  if(on.bubble) ring(d.x,d.y+14,56,'#bff2ff');
-  if(shield) ring(d.x,d.y,37,'#8ff');
+  if(on.bubble) smooth(bubbleArt(33),d.x,d.y+12,Math.sin(clock*2)*.06);      // the shield is on the drone, so the score needs no label for it
+  else if(shield) smooth(bubbleArt(27),d.x,d.y);
   if(heal){
     const hy=heal.y+Math.sin(performance.now()/250)*4;        // gentle bob
     ring(heal.x,hy,24,'#fff');heart(heal.x-10,hy-8,'#1a1020');heart(heal.x-8,hy-6,'#ff4d5e');
@@ -3095,7 +3101,6 @@ const pts=[[d.x,d.y],[(d.x+x)/2,(d.y+y)/2+14],[x,y]];cord(pts,INK,7);cord(pts,ro
     let y=130;
     if(styleAt()>1){const c=['','#7fe0ff','#ff8fd0','#ffe14d'][styleAt()];text('STYLE x'+STYLE[styleAt()][1],14,y+11,13,stylePop>.4?'#fff':c,'left');box(14,y+15,snap(84*Math.min(1,styleT/STYLE_TIME)),2,c);y+=22;}
     for(const k of ['magnet','rocket','double']) if(on[k]>0){sprite(k,14,y,2,POWERS[k][2]);bar(y+1,on[k]/POWERS[k][1],POWERS[k][2]);y+=20;}
-    if(on.bubble){sprite('bubble',14,y,2,POWERS.bubble[2]);text('SHIELD',34,y+12,13,POWERS.bubble[2],'left');}
   }
   g.globalAlpha=1;
   const done=training?lesson/LESSONS.length:level?Math.min(1,Math.max(0,(drone.x-100)/(goal-100))):0;
