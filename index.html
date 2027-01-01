@@ -468,7 +468,7 @@ function effects(){
       q.age=0;{const m=Math.min(W/2,q.msg.length*6+8);q.sx=Math.max(m,Math.min(W-m,q.x-camX));}q.sy=Math.max(150,q.y);if(q.sy<230){const m=Math.min(W/2,q.msg.length*6+8);q.sx=Math.min(W-m,Math.max(122+m,q.sx));}      // clear of the score
       for(let again=true,n=0;again&&n++<6;){again=false;for(const o of pops) if(o!==q&&o.sx!==undefined&&Math.abs(o.sx-q.sx)<130&&Math.abs(o.sy-q.sy)<24){q.sy=o.sy-26;again=true;}}
       if(q.sy<120) q.sy=q.y+40;
-      if(!q.msg.includes('$')&&!/^(BAWK|Boost)/.test(q.msg)){q.sx=W/2;q.sy=H*.54;}      // news has its own place, clear of the drone
+      if(!q.msg.includes('$')&&!/^(BAWK|Boost)/.test(q.msg)){q.sx=W/2;q.sy=drone.y>300?215:430;}      // news has its own place, clear of the drone
     }
     q.age+=dt;q.t-=dt;q.sy-=.35;
   }
@@ -727,6 +727,7 @@ function drawRide(d){                                      // behind and around 
       dot(50,-44+tilt,8,'#fff');box(50,-48+tilt,6,8,INK);box(52,-48+tilt,2,2,'#fff');pill(34,-32+tilt,10,6,3,'#ff9a5a');
       box(-10,34,20,4,INK);box(-6,36,12,8,'#5a4a96');
     });
+    pill(snap(d.x)-24,snap(d.y)+8,48,12,5,INK);pill(snap(d.x)-22,snap(d.y)+10,44,8,4,'#5a4a96');
   }else if(ride.type==='cart'){
     const y=Math.min(H-30,d.y+80), spin=Math.floor(t/60)%2, hop=ride.air;
     stamp('cart'+spin+hop+f,d.x-4,y-34,100,52,()=>{
@@ -751,7 +752,7 @@ function smash(s){
   const pay=Math.round(10*cashX());
   s.broken=true;shake=8;tips+=pay;tally.smash+=pay;
   freeze=.04;buzz(25);hiss('lowpass',2400,500,.16,.22);zap('square',300,140,.12,.05);
-  burst(s.x+s.w/2,s.y+s.h/2,14,['#ffc928','#2b2430','#ff8a1f'],7,6,.6);
+  burst(s.x+s.w/2,s.y+s.h/2,14,['#ff4257','#fff6e3','#ff8a1f'],7,6,.6);
   pops.push({x:s.x,y:s.y-15,t:1,msg:'Smash! +$'+pay});
 }
 
@@ -1218,9 +1219,9 @@ function drawTrail(d){
   const kind=rush>0?'Rainbow':on.rocket>0?'Comet':save.trail, n=trail.length;
   if(n<2) return;
   if(kind==='No trail'){                                 // the standard jet flame, longer the faster you go
-    for(let i=Math.max(0,n-18);i<n;i++){
-      const [x,y]=trail[i],k=(i-n+19)/18,h=2+k*12;g.globalAlpha=.25+k*.55;
-      box(snap(x-14),snap(y+4-h/2),8,snap(h)||2,'#ff5a3c');if(k>.3) box(snap(x-14),snap(y+4-h*.3),8,snap(h*.6)||2,'#ffb52e');if(k>.6) box(snap(x-14),snap(y+2),8,4,'#fff3c4');
+    for(let i=0;i<n;i++){
+      const [x,y]=trail[i],k=(i-n+23)/22,h=3+k*16;g.globalAlpha=.25+k*.55;
+      box(snap(x-14),snap(y+4-h/2),10,snap(h)||2,k<.5?'#ff5d8f':'#ff5a3c');if(k>.3) box(snap(x-14),snap(y+4-h*.3),8,snap(h*.6)||2,'#ffb52e');if(k>.6) box(snap(x-14),snap(y+2),8,4,'#fff3c4');
     }
     g.globalAlpha=1;return;
   }
@@ -1324,7 +1325,7 @@ function spawn(){
   while(nextX<camX+W+500 && nextX<goal+400){
     const hard=hardAt(nextX);                    // by position, so the daily city always matches
     const hang={x:nextX,y:90+worldRnd()*120}, types=!training&&nextX>700&&nextX<goal-200&&HOOKS_IN[themeAt(nextX)], roll=anchorRnd(), which=anchorRnd();
-    if(canRide()&&nextX>nextRide&&nextX<goal-4200&&!tokens.length) addToken(nextX+80);
+    if(canRide()&&nextX>nextRide&&nextX<goal-4200&&nextX>rideEnd&&!ride&&!tokens.length) addToken(nextX+80);
     const open=nextX>rideEnd;
     if(types&&roll<.5){hang.type=types[which<.65?0:1];if(hang.type==='glass'&&glassAt>nextX-700) hang.type=types[0]; else if(hang.type==='glass') glassAt=nextX;hang.bx=hang.x;hang.y=hang.by=Math.max(120,hang.y);}
     anchors.push(hang);
@@ -1992,7 +1993,7 @@ function help(back){
   screen('help',()=>header('HOW TO PLAY',()=>settings(back))
     +row(pic('howhook',56,()=>{dot(32,32,32,INK);line(31,0,31,14,'#8a8296',4);pill(20,12,24,20,4,'#f2a91f');dot(32,22,4,INK);for(const [k,c] of [[12,'#c9ccd6'],[8,INK],[4,'#3ff0d0']]) dot(32,46,k,c);}),'Hold to grab the ringed hook')
     +row(pic('howfly',56,()=>{dot(32,32,32,INK);g.save();g.translate(32,30);g.scale(.62,.62);paintDrone({x:0,y:0},color('drone'),0,3);g.restore();}),'Let go on the way up for a boost')
-    +row(pic('howsign',56,()=>{dot(32,32,32,INK);pill(20,10,24,44,4,'#ffc928');for(let j=0;j<18;j+=2) box(32-j/2,22+j,j+2,2,INK);}),'Signs cost a heart. The street ends the run')
+    +row(pic('howsign',56,()=>{dot(32,32,32,INK);pill(20,10,24,44,4,'#ff4257');for(let j=0;j<18;j+=2) box(32-j/2,22+j,j+2,2,INK);}),'Signs cost a heart. The street ends the run')
     +row(facePic(9,'idle',56),'Fly low past customers to drop parcels')
     +row(iconPic('bolt','#ffe14d',56),'Fill the meter for Rush Hour: double cash!')
     +row(eggPic(56),'Fly far to find eggs and hatch pets')
@@ -2466,7 +2467,7 @@ function draw(a){
     g.globalAlpha=1;}
   for(const [img,speed] of save.quality?[[th.far,.15],[th.near,.35]]:[[th.near,.35]])
     {if(img===th.near) passer(cam);const wide=img.width*U;for(let x=-((cam*speed)%wide+wide)%wide;x<W;x+=wide) g.drawImage(img,snap(x),0,wide,img.height*U);}
-  box(0,H-30,W,30,'#33303c');box(0,H-30,W,12,training?'#f3e8cf':'#ffc928');
+  box(0,H-30,W,30,'#33303c');box(0,H-30,W,12,training?'#f3e8cf':'#e8394f');
   if(training) for(let x=-(snap(cam)%28)-28;x<W;x+=28){box(x,H-30,14,12,'#3f8fd0');box(x,H-18,3,18,'#6d7080');}   // safety net
   else for(let x=-(snap(cam)%28)-28;x<W;x+=28) for(let j=0;j<12;j+=2) box(x+j,H-30+j,12,2,'#27232f');
   g.save();g.translate(snap(-cam+(Math.random()-.5)*shake),snap((Math.random()-.5)*shake));
@@ -2502,7 +2503,7 @@ function draw(a){
       const f=Math.floor(performance.now()/90)%2;stamp('traffic'+f+s.hit,s.x+22,s.y+8,54,36,()=>paintDrone({x:0,y:0},s.hit?'#8d8794':'#e0453f',f*5,f*3),INK);
       if(f) box(snap(s.x+20),snap(s.y-10),4,4,'#fff6c8');continue;
     }
-    const c=s.hit?'#8d8794':'#ffc928', gate=(s.move||s.swing||s.zap)&&!s.hit;
+    const c=s.hit?'#8d8794':'#ff4257', gate=(s.move||s.swing||s.zap)&&!s.hit;
     if(s.swing){line(s.baseX+8,0,s.x+6,s.y,'#555',2);line(s.baseX+28,0,s.x+30,s.y,'#555',2);}
     else{const h=Math.max(0,H-30-s.y-s.h);box(s.x+6,s.y+s.h,4,h,'#4a414c');box(s.x+26,s.y+s.h,4,h,'#4a414c');}
     if(gate){                                             // two posts with a live arc between them
@@ -2510,7 +2511,7 @@ function draw(a){
       stamp('gate'+f,s.x+20,s.y+48,28,54,()=>{
         let x=-2;for(let j=-34;j<30;j+=6){const n=((j*7+f*13)%5-2)*3;line(x,j,n,j+6,'#ffb52e',10);x=n;}
         x=-2;for(let j=-34;j<30;j+=6){const n=((j*7+f*13)%5-2)*3;line(x,j,n,j+6,'#fff6c8',4);x=n;}
-        for(const y of [-48,22]){pill(-20,y,36,20,4,INK);pill(-18,y+2,32,16,3,'#ffc928');for(let k=0;k<32;k+=12) for(let j=0;j<8;j+=2) {const a=-18+k+j,w=Math.min(6,14-a);if(w>0) box(a,y+6+j,w,2,INK);}box(-8,y<0?y+18:y-4,12,6,'#c9ccd6');}
+        for(const y of [-48,22]){pill(-20,y,36,20,4,INK);pill(-18,y+2,32,16,3,'#ff4257');for(let k=0;k<32;k+=12) for(let j=0;j<8;j+=2) {const a=-18+k+j,w=Math.min(6,14-a);if(w>0) box(a,y+6+j,w,2,'#fff6e3');}box(-8,y<0?y+18:y-4,12,6,'#c9ccd6');}
       });
       continue;
     }
