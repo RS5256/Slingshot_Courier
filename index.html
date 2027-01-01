@@ -15,7 +15,7 @@ b,h1,h2,h3{font-weight:400}
 canvas{display:block;position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none;image-rendering:pixelated}#pad{position:fixed;inset:0;touch-action:none;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}#pad input{position:absolute;opacity:0;pointer-events:none}#world{transform-origin:0 0;pointer-events:none;max-width:none}
 #ui{position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg) var(--city,none) bottom center/auto 100%;image-rendering:pixelated;text-align:center}
 #box{flex:1;overflow:auto;display:flex;padding:calc(14px + env(safe-area-inset-top,0px)) 0 calc(14px + env(safe-area-inset-bottom,0px))}
-#nav{display:none}
+#nav{padding:4px 0 calc(10px + env(safe-area-inset-bottom,0px))}#nav button{width:min(354px,91vw);margin:0 auto;min-height:56px;background:#5a4a96;font-size:26px}#box:has(+#nav:not([hidden])){padding-bottom:10px}
 .wrap{margin:0 auto;width:min(354px,91vw)}
 svg{vertical-align:middle;shape-rendering:crispEdges;fill:currentColor;flex:none}
 h1,h2{color:var(--gold);text-shadow:0 4px var(--panel);margin:12px 0;line-height:1}
@@ -70,7 +70,7 @@ button.egg{background:none;min-height:0;margin:18px auto;width:max-content;anima
 #order div{display:flex;align-items:center;gap:12px}#order .pic{flex:none;margin-left:-6px}
 .card.today{background:var(--gold)}.card.opened{opacity:.55}.card.wide{grid-column:1/-1}.card.how{flex-wrap:nowrap;justify-content:flex-start;align-items:center;gap:14px;font-size:22px;line-height:1.15}.card.how .pic{flex:none}
 .stage{min-height:58vh;display:flex;flex-direction:column;align-items:center;justify-content:center}
-.team{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}.team>*{aspect-ratio:1;min-height:0;margin:0;padding:0;display:flex;align-items:center;justify-content:center;clip-path:var(--notch);background:var(--panel);font-size:30px;color:#8f84c4}.team button{background:#5a4a96}.team .shut{opacity:.55}
+.team{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:10px 0}.team>*{aspect-ratio:1;min-height:0;margin:0;padding:0;display:flex;align-items:center;justify-content:center;clip-path:var(--notch);background:var(--panel);font-size:30px;color:#8f84c4}.team button{background:#5a4a96}.team .pic{max-width:100%;height:auto}.team .shut{opacity:.55}
 .grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}.three .tile{padding:10px 4px;font-size:20px;min-height:150px}.three .tile small{font-size:15px;line-height:1.05}.three .tick{right:4px;top:4px}.three .pips u{width:8px;height:8px;box-shadow:inset 0 0 0 1px #8f84c4}
 .row .pips{display:flex;margin:5px 0 0}.tile.face small{font-size:16px;line-height:1}
 .track{position:relative;height:16px;background:var(--panel);margin:16px 20px 18px;clip-path:none}.track div{height:100%;background:var(--gold)}.track .pic,.track svg{position:absolute;top:-16px}
@@ -84,6 +84,7 @@ button.egg{background:none;min-height:0;margin:18px auto;width:max-content;anima
 .track{margin-top:34px}
 .goals{padding:8px 16px}.goal{display:flex;flex-wrap:wrap;justify-content:space-between;gap:3px 8px;font-size:18px;margin:5px 0}.goal .meter div{background:#3d9a56;animation:fill 1s .25s both}@keyframes fill{from{width:var(--was)}}
 details summary{font-size:17px;color:#6b4f36;list-style:none;padding:5px 0 0}details summary::-webkit-details-marker{display:none}details summary::before{content:'+ '}details[open] summary::before{content:'- '}
+button.note.hot{gap:12px;padding:8px 16px}.hot .pic{flex:none}.hot>span{flex:1}.hot small{color:#6b4f36;opacity:1}.hot svg{color:var(--stamp)}.big small,#nav small{font-size:18px;text-transform:none;opacity:.85}.big>span{text-align:left}.nav6 .wide{grid-column:1/-1}
 button.go{background:var(--gold);color:var(--dark)}.tile{position:relative}.tick{position:absolute;right:8px;top:8px;padding:4px 5px;background:var(--gold);color:var(--dark);line-height:0}.tile .pips{margin:0}
 #ui.home{background:none}
 .home .wrap{width:100%;display:flex;flex-direction:column;min-height:100%}
@@ -102,7 +103,7 @@ button.go{background:var(--gold);color:var(--dark)}.tile{position:relative}.tick
 .quote b{display:block;font-size:26px}
 #notch{position:fixed;top:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden}
 /* studio card at launch: a stone is flung in and knocks the name into place. Tap to skip. */
-#intro{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);animation:introOut .35s 2.3s both}
+#intro{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--bg);animation:introOut .3s 1.9s both}
 #intro b{font-size:clamp(64px,22vw,104px);line-height:1;color:var(--gold);text-shadow:0 6px var(--panel);animation:introName .45s .55s both}
 #intro span{margin-top:12px;padding:5px 20px 7px 26px;font-size:clamp(22px,7vw,32px);letter-spacing:.24em;color:var(--stamp);background:var(--paper);clip-path:var(--label);animation:introTag .3s 1.05s both}
 #intro i{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-60px 0 0 -13px;background:#b9aee0;box-shadow:inset -8px -8px #7d70ad;clip-path:var(--notch);animation:introX .6s linear both,introY .6s both}
@@ -122,7 +123,7 @@ button.go{background:var(--gold);color:var(--dark)}.tile{position:relative}.tick
 <button id="pause" class="alt" aria-label="Pause"><svg width="18" height="20" viewBox="0 0 18 20"><rect width="6" height="20"/><rect x="12" width="6" height="20"/></svg></button>
 <button id="skip" hidden>Skip</button>
 <div id="order" hidden></div>
-<div id="ui"><div id="box"></div><nav id="nav"></nav></div>
+<div id="ui"><div id="box"></div><nav id="nav" hidden></nav></div>
 <script>
 const $=id=>document.getElementById(id), cv=$('c'), main=cv.getContext('2d');
 const U=2, buf=document.createElement('canvas'), low=buf.getContext('2d',{alpha:false});buf.id='world';cv.before(buf);  // one art pixel = U world units
@@ -233,7 +234,7 @@ function progress(type,n=1){
     if(m.type!==type) return;
     m.have+=n;
     if(m.have<m.need) return;
-    const was=rank();save.cash+=m.pay;save.done++;
+    const was=rank();save.cash+=m.pay;save.done++;runWins.push([goalText(m),m.pay]);
     banner('Mission done! +$'+m.pay);if(rank()>was) banner('Rank up: '+RANKS[rank()][0]+'!',1180);
     save.missions[i]=newMission();store();
   });
@@ -1036,7 +1037,7 @@ const nestPic=cracks=>pic('nest'+cracks,300,()=>{   // the egg sits in a nest on
 },'',50);
 function hatch(){taps=0;crackEgg();}
 function crackEgg(){
-  screen('hatch',()=>header('HATCH',petsScreen)+`<div class="stage"><p class="gold" style="font-size:30px">${['Tap the egg!','Keep tapping!','One more!'][taps]}</p>`
+  visit('Pets');screen('hatch',()=>header('HATCH',backTo||petsScreen)+`<div class="stage"><p class="gold" style="font-size:30px">${['Tap the egg!','Keep tapping!','One more!'][taps]}</p>`
     +btn(nestPic(taps),()=>{taps++;beep(300+taps*120,.1);if(taps<3) crackEgg(); else openEgg();},'egg')+'</div>');
 }
 function openEgg(){
@@ -1045,7 +1046,7 @@ function openEgg(){
   save.eggs--;
   if(!pool.length){
     save.cash+=500;store();
-    return screen('hatched',()=>`<h1>+$500</h1><p>Every pet is already at full strength!</p>`+btn('PETS',petsScreen,'big')+btn('HOME',home));
+    return screen('hatched',()=>`<h1>+$500</h1><p>Every pet is already at full strength!</p>`+btn(...playNext(),'big')+btn('PETS',petsScreen));
   }
   // pick a rarity by its chance, then any pet of that rarity
   const tiers=RARITY.map((r,i)=>[i,r[1]]).filter(([i])=>pool.some(k=>PETS[k][0]===i));
@@ -1063,11 +1064,11 @@ function petFound(name,isNew){
   screen('hatched',()=>`<h1>${isNew?'NEW PET!':'LEVEL UP!'}</h1><div class="pop">${petPic(name,224)}</div>`
     +`<div class="panel mid"><div class="huge">${name}</div>${rarity(name)} · Level ${save.pets[name]}<br>${petPerk(name)}</div>`
     +(save.eggs?btn('HATCH ANOTHER',hatch,'big'):'')
-    +(using?btn(ico('play',4)+'FLY TOGETHER',()=>start(save.unlocked),save.eggs?'':'big'):btn('BRING '+name.toUpperCase()+' ALONG',()=>{joinTeam(name);petFound(name,isNew);},save.eggs?'':'big'))
+    +(using?btn(ico('play',4)+'FLY TOGETHER',playNext()[1],save.eggs?'':'big'):btn('BRING '+name.toUpperCase()+' ALONG',()=>{joinTeam(name);petFound(name,isNew);},save.eggs?'':'big'))
     +btn('ALL PETS',petsScreen));
 }
 function petsScreen(){
-  if(state!=='menu') home();
+  visit('Pets');
   const swap=swapped;swapped='';
   const best=bestTeam(), already=best.every(k=>save.team.includes(k)), next=UPGRADES.slots[2][save.up.slots];
   const tap=k=>()=>{if(save.team.includes(k)) save.team.splice(save.team.indexOf(k),1); else joinTeam(k);store();petsScreen();};
@@ -1108,7 +1109,10 @@ const giftPic=full=>'<div style="display:flex;justify-content:center;margin:0 0 
 let rtab='streak', iced=false;
 const rewardTabs=()=>'<div class="tabs">'+[['streak','Streak',giftReady()],['depot','Depot',chestReady()||depotCash()>=depotCap()],['season','Season',seasonReady()>0]].map(([k,l,on])=>btn(l+(on?'<i class="pip"></i>':''),()=>rewards(k),k===rtab?'on':'')).join('')+'</div>';
 const rewardCount=()=>giftReady()+chestReady()+(depotCash()>=depotCap())+(seasonReady()>0);
-function rewards(to){if(to) rtab=to;({streak:giftScreen,depot:depotScreen,season:seasonScreen})[rtab]();}
+const readyTab=()=>giftReady()?'streak':chestReady()||depotCash()>=depotCap()?'depot':seasonReady()?'season':'';
+// nothing left here: point at the next thing to collect, so nobody has to hunt through the tabs
+const moreRewards=()=>{const k=readyTab();return k&&k!==rtab?btn({streak:'OPEN TODAY\'S GIFT',depot:'NEXT: DEPOT',season:'NEXT: PRIZES'}[k],()=>rewards(k),'big'):'';};
+function rewards(to){visit('Rewards');rtab=to||readyTab()||'streak';({streak:giftScreen,depot:depotScreen,season:seasonScreen})[rtab]();}
 function giftScreen(got=''){
   rtab='streak';
   const gone=missed();
@@ -1119,7 +1123,7 @@ function giftScreen(got=''){
   const ready=giftReady(), day=save.gift.n%7, opened=ready?day:day||7, week=Math.floor((save.gift.n-(ready?0:1))/7)*7;   // a full row stays on show until tomorrow
   screen('gift',()=>header('REWARDS')+rewardTabs()+`<div class="streak"><b>${save.gift.n}</b><span>day streak<small>${ico('ice',2)} ${save.gift.ice} freeze${save.gift.ice===1?'':'s'} ready</small></span>${giftPic(ready)}</div>`
     +`<p>${iced?'<span class="gold">A freeze saved your streak!</span><br>':''}${ready?'Today\'s gift is here!':(got&&`<span class="gold pop" style="display:block;font-size:30px">You got ${got}!</span>`)+'Your next gift arrives tomorrow.'}</p>`
-    +(ready?btn('OPEN GIFT',openGift,'big'):'')+'<div class="grid">'+GIFTS.map(([,egg],i)=>`<div class="card${i===opened&&ready?' today':i<opened?' opened':''}${i===6?' wide':''}" style="margin:0;align-items:center"><span>Day ${Math.max(0,week)+i+1}<small>${i<opened?'Opened':i===opened&&ready?'Today':'Soon'}</small></span><span>${egg?eggPic(32):''}${giftCash(Math.max(0,week)+i)?'$'+giftCash(Math.max(0,week)+i):''}</span></div>`).join('')+'</div>'
+    +(ready?btn('OPEN GIFT',openGift,'big'):moreRewards())+'<div class="grid">'+GIFTS.map(([,egg],i)=>`<div class="card${i===opened&&ready?' today':i<opened?' opened':''}${i===6?' wide':''}" style="margin:0;align-items:center"><span>Day ${Math.max(0,week)+i+1}<small>${i<opened?'Opened':i===opened&&ready?'Today':'Soon'}</small></span><span>${egg?eggPic(32):''}${giftCash(Math.max(0,week)+i)?'$'+giftCash(Math.max(0,week)+i):''}</span></div>`).join('')+'</div>'
     +(ready?'':eggCard())+'<p><small>Each full week adds a streak freeze and 25% more cash.</small></p>');
   if(ready) iced=false;
 }
@@ -1172,11 +1176,12 @@ const depotPic=()=>pic('depot'+save.depot.lv+color('drone'),354,()=>{
 },'show',180,120);
 function depotScreen(got=''){
   const D=save.depot, lv=D.lv, [name,rate]=DEPOT[lv], next=DEPOT[lv+1], have=depotCash(), full=have>=depotCap();
-  screen('depot',()=>header('REWARDS')+rewardTabs()+depotPic()
+  let collect='';
+  screen('depot',()=>(collect=btn(full?`COLLECT $${have}`:have?`Collect $${have}`:'Nothing to collect yet',()=>{const c=depotCash();D.since=Date.now();save.cash+=c;store();ding();depotScreen('$'+c);},full?'big':'',!have),header('REWARDS'))+rewardTabs()+depotPic()
     +`<div class="card"><span>${name}<small>Earns $${rate} an hour, up to ${DEPOT_HOURS} hours</small></span><span>$${have} / ${depotCap()}</span><div class="meter"><div style="width:${have/depotCap()*100}%"></div></div></div>`
     +(got?`<p class="gold pop" style="font-size:30px">You got ${got}!</p>`:'')
-    +btn(full?`COLLECT $${have}`:have?`Collect $${have}`:'Nothing to collect yet',()=>{const c=depotCash();D.since=Date.now();save.cash+=c;store();ding();depotScreen('$'+c);},full?'big':'',!have)
-    +btn(`${chestPic(52,0)}<span>${chestReady()?'OPEN CHEST':'Next chest in '+clockText(D.chest-Date.now())}</span>`,openChest,chestReady()?'go':'',!chestReady())
+    +(full||chestReady()?'':moreRewards())
+    +(chest=>full?collect+chest:chest+collect)(btn(`${chestPic(52,0)}<span>${chestReady()?'OPEN CHEST':'Next chest in '+clockText(D.chest-Date.now())}</span>`,openChest,chestReady()?'go':'',!chestReady()))
     +(next?btn(`<span>${next[0]}<small>$${next[1]} an hour</small></span><i class="${save.cash>=next[2]?'yes':''}">${ico('coin',2)} ${money(next[2])}</i>`,()=>{const c=depotCash();save.cash+=c-next[2];D.since=Date.now();D.lv++;store();ding();depotScreen();},'row',save.cash<next[2]):'<p><small>Your depot is complete!</small></p>'));
 }
 function openChest(){
@@ -1184,7 +1189,7 @@ function openChest(){
   const egg=Math.random()<.15, cash=60+10*Math.floor(Math.random()*8)+20*save.depot.lv;
   save.depot.chest=Date.now()+CHEST_MS;save.cash+=cash;save.eggs+=egg?1:0;store();ding();depotScreen('$'+cash+(egg?' and an egg':''));
 }
-setInterval(()=>{if(state==='menu'&&shown==='depot'&&!document.hidden&&!$('box').querySelector('.pop')) depotScreen();},20000);
+setInterval(()=>{if(state!=='play'&&shown==='depot'&&$('ui').style.display!=='none'&&!document.hidden&&!$('box').querySelector('.pop')) depotScreen();},20000);
 
 /* ---------- season: a free 30-day reward track ---------- */
 // Every run moves it along. Prizes are cash, eggs and three season looks. There is no paid track.
@@ -1219,7 +1224,7 @@ function claimSeason(){const won=payPrizes(season());store();ding();seasonScreen
 function seasonScreen(got=''){
   const S=season(), left=SEASON_DAYS-seasonDay()%SEASON_DAYS, n=seasonReady(), at=Math.min(PRIZES.length,Math.floor(S.points/STEP_POINTS));
   screen('season',()=>header('REWARDS')+rewardTabs()+`<div class="card"><span>Free season track<small>Everything you fly adds points</small></span><span>${left} day${left===1?'':'s'} left</span><div class="meter"><div style="width:${at===PRIZES.length?100:S.points%STEP_POINTS/STEP_POINTS*100}%"></div></div><small>${at===PRIZES.length?'Track complete!':`${S.points%STEP_POINTS} / ${STEP_POINTS} points to prize ${at+1}`}</small></div>`
-    +(got?`<p class="gold">You got ${got}!</p>`:'')+(n?btn(`COLLECT ${n} PRIZE${n>1?'S':''}`,claimSeason,'big'):'')
+    +(got?`<p class="gold">You got ${got}!</p>`:'')+(n?btn(`COLLECT ${n} PRIZE${n>1?'S':''}`,claimSeason,'big'):moreRewards())
     +'<div class="grid three">'+PRIZES.map((p,i)=>`<div class="tile prize${S.got.includes(i)?' got':at>i?' on':''}">${S.got.includes(i)?`<span class="tick">${ico('check',2)}</span>`:''}<small>${i+1}</small>${prizeArt(p)}<span>${prizeText(p)}</span></div>`).join('')+'</div>');
 }
 
@@ -1246,7 +1251,7 @@ function questProgress(type,n){
     if(q.type!==type||q.have>=q.need) return;
     Q.have[i]=(Q.have[i]||0)+n;
     if(Q.have[i]<q.need) return;
-    save.cash+=q.pay;season().points+=60;Q.owed=questsDone();store();
+    save.cash+=q.pay;runWins.push([goalText(q),q.pay]);season().points+=60;Q.owed=questsDone();store();
     banner(questsDone()?'All quests done! Chest ready':'Quest done! +$'+q.pay,1040);
   });
 }
@@ -1294,7 +1299,7 @@ function eventToday(){
 const goalGrid=(goals,best,paid)=>'<div class="grid three">'+goals.map(([m,pay,egg],i)=>`<div class="card stat${i<paid?' today':''}"><b>${i<paid?ico('check',4):money(m)+' m'}</b><span>$${pay}${egg?' + egg':''}</span><div class="meter"><div style="width:${i<paid?100:Math.min(100,best/m*100)}%"></div></div></div>`).join('')+'</div>';
 const runTabs=on=>'<div class="tabs">'+btn('Today',dailyRun,on==='day'?'on':'')+btn('Weekend'+(weekend().on?'<i class="pip"></i>':''),weekendRun,on==='end'?'on':'')+'</div>';
 function weekendRun(){
-  state='menu';event=null;const E=weekend(), S=eventToday(), hrs=Math.ceil(E.left/36e5), time=hrs>48?Math.ceil(hrs/24)+' days':hrs+' hour'+(hrs===1?'':'s');
+  state='menu';event=backTo=null;visit('Daily run');const E=weekend(), S=eventToday(), hrs=Math.ceil(E.left/36e5), time=hrs>48?Math.ceil(hrs/24)+' days':hrs+' hour'+(hrs===1?'':'s');
   screen('weekend',()=>header('WEEKEND')+runTabs('end')+`<div class="panel mid">${E.on?'ENDS IN '+time.toUpperCase():'STARTS IN '+time.toUpperCase()}<div style="display:flex;align-items:center;justify-content:center;gap:14px">${iconPic(E.icon,'#ffc44d',80)}<div class="huge" style="font-size:42px">${E.name}</div></div>${E.note}</div>`
     +`<div class="panel mid">YOUR BEST<div class="huge">${money(S.best)} m</div></div>`+goalGrid(EVENT_GOALS,S.best,S.paid)
     +btn(E.on?ico('play',4)+'FLY THE EVENT':'OPENS SATURDAY',()=>weekend().on?start(0,false,false,true):weekendRun(),E.on?'big stick':'big',!E.on));
@@ -1311,9 +1316,49 @@ function keepGhost(){
 }
 
 /* ---------- features open one at a time for new players ---------- */
-const OPENS={Infinite:2,Workshop:3,Pets:4,Rewards:5,'Daily run':6};      // level you have to reach
+const OPENS={Infinite:2,Pets:3,Workshop:4,Rewards:5,'Daily run':6};      // level you have to reach: every early win opens one thing
 let opened=[];
-const isOpen=k=>save.top>=OPENS[k]||save.veteran||k==='Pets'&&save.eggs>0;
+const isOpen=k=>save.top>=OPENS[k]||save.veteran||!!save.seen['open'+k]||k==='Pets'&&(save.eggs>0||Object.keys(save.pets).length>0);
+const isFresh=k=>isOpen(k)&&!save.seen['new'+k];              // open, but never visited
+function visit(k){if(!save.seen['new'+k]){save.seen['new'+k]=1;store();}}
+if(!save.seen.tour){                                     // players from before this list keep what they had, without "new" labels
+  save.seen.tour=1;for(const k in OPENS) if(isOpen(k)||k==='Workshop'&&save.top>=3) save.seen['open'+k]=save.seen['new'+k]=1;
+}
+const showGoals=()=>save.top>2||save.veteran;            // quests wait until you know how to fly
+const FEATURES={Infinite:['loop','#7fe0ff','How far can you fly?',()=>start(0)],Pets:['paw','#ff8fd0','They fly with you and help you earn',()=>petsScreen()],Workshop:['tool','#ffc44d','Turn your cash into boosts',()=>shop('upgrades')],
+  Rewards:['gift','#ff5d5d','A free gift every day',()=>rewards()],'Daily run':['day','#7dffb0','A new city every day',()=>dailyRun()]};
+const hotCard=(art,title,info,go)=>btn(`${art}<span>${title}<small>${info}</small></span>${ico('play',3)}`,go,'note hot');
+// The one thing most worth doing besides flying. Results and home each have room for one, never a stack of them.
+function nudge(run){
+  const k=run&&opened.find(isFresh);
+  if(k&&!(k==='Pets'&&save.eggs)){const [icon,c,info,go]=FEATURES[k];return hotCard(iconPic(icon,c,44),'NEW: '+k.toUpperCase(),info,go);}
+  if(save.eggs&&(!run||save.eggs>run.eggsWas||!Object.keys(save.pets).length)) return hotCard(eggPic(40),save.eggs>1?save.eggs+' EGGS TO HATCH':Object.keys(save.pets).length?'HATCH YOUR EGG':'YOU FOUND AN EGG!',Object.keys(save.pets).length?'Who is inside?':'Tap to meet your first pet',hatch);
+  if(chestWaiting()&&showGoals()) return hotCard(chestPic(40,0),'BONUS CHEST READY','All three quests done',()=>missions('today'));
+  if(isOpen('Rewards')&&giftReady()) return hotCard(iconPic('gift','#ff5d5d',44),'TODAY\'S GIFT IS HERE',save.gift.n?'Keep your '+save.gift.n+' day streak going':'Start a daily streak',()=>rewards('streak'));
+  if(isOpen('Workshop')){                                // only when a boost has just come within reach, or you have never bought one
+    const fewest=Object.values(save.up).every(n=>!n), best=Object.entries(UPGRADES).filter(([k,u])=>save.up[k]<u[2].length).map(([k,u])=>[u[2][save.up[k]],u[0]]).filter(([p])=>p<=save.cash&&(fewest||run&&p>cashAt)).sort((a,b)=>b[0]-a[0])[0];
+    if(best) return hotCard(iconPic('tool','#ffc44d',44),'YOU CAN AFFORD A BOOST',`${best[1]} for $${money(best[0])}`,()=>shop('upgrades'));
+  }
+  return '';
+}
+// what winning this level gets you, shown on the play button
+const AREA_AT=[[8,'the Docks'],[16,'Neon Spires'],[LEVELS,'Rebirth']];
+function winPrize(l){
+  if(save.stars[l]||save.top>l) return 'Deliver to '+CUSTOMERS[l-1][0];
+  const k=Object.keys(OPENS).find(k=>OPENS[k]===l+1&&!isOpen(k)), [at,area]=AREA_AT.find(a=>l<=a[0]);
+  return k||at===l?'Win to unlock '+(k||area):`${at-l+1} wins to ${area}`;
+}
+// Menus opened from the results go back to the results, and the play button on every menu carries on from there.
+let backTo=null;
+const goUp=()=>(backTo||home)();
+function playNext(){
+  const go=(t,fn,info='')=>[info?`${ico('play',4)}<span>${t}<small>${info}</small></span>`:ico('play',4)+t,fn];
+  if(backTo){
+    const next=lastRun.won&&level&&level<LEVELS;
+    return next?go('NEXT LEVEL',()=>start(level+1),winPrize(level+1)):go(level&&!lastRun.won?'TRY AGAIN':'PLAY AGAIN',restart);
+  }
+  return needsTraining()?go('START TRAINING',train):canRebirth()?go('PLAY INFINITE',()=>start(0),shiftNow().pay?`+${shiftNow().pay*100}% pay right now`:''):go('PLAY LEVEL '+save.unlocked,()=>start(save.unlocked),winPrize(save.unlocked));
+}
 
 /* ---------- trails ---------- */
 const RAINBOW=['#ff5d5d','#ffb04d','#ffe14d','#6fdc7a','#5ab8ff','#b37bff'];
@@ -1368,9 +1413,11 @@ const LESSONS=['Hold anywhere to grab the ringed hook. Keep holding!',
   'Let go when the arrow appears, on the way up.',
   'Now chain it! Grab two more hooks without landing.',
   'Deliver the package to Pat!'];
+let fumbles=0;                                  // tries at this lesson that did not work: a few are enough to move on
 function nextLesson(){
-  lesson++;chain=0;beep(990,.2);
+  lesson++;chain=fumbles=0;beep(990,.2);
   pops.push({x:drone.x,y:drone.y-60,t:1.2,msg:'Nice!'});
+  if(lesson===3) $('skip').hidden=true;
   if(lesson===3) goal=snap(nextX+150);         // the rooftop appears just past what is already built
 }
 function bounce(msg='Safety net!',speed=4){                             // safety net: back into the air, moving forward
@@ -1398,7 +1445,7 @@ function reset(){
   cond=100;tugIn=3;coins=[];heal=null;healAt=0;gusts=[];nextGust=1500;theme=themeAt(0);shield=save.up.shield>0;
   worldRnd=daily||event?seeded(runKey+'city'):Math.random;gustRnd=daily||event?seeded(runKey+'wind'):Math.random;
   if(daily||event) clock=0;
-  revived=false;handoff=null;lesson=0;chain=0;stops=[];nextStop=900;lastWho=-1;
+  revived=false;handoff=null;lesson=0;chain=fumbles=0;stops=[];nextStop=900;lastWho=-1;
   powers=[];nextPower=900;powerRnd=daily||event?seeded(runKey+'power'):Math.random;on={magnet:0,rocket:0,double:0,bubble:false};
   ride=null;tokens=[];rideEnd=0;nextRide=level?2600:3600;hop=null;goalsWas=null;rushShow=0;
   rush=0;style=styleT=0;coinRun=0;lastCoin=coinRang=-9;if(daily) rushMeter=0;
@@ -1406,7 +1453,7 @@ function reset(){
   stopRnd=daily||event?seeded(runKey+'stops'):Math.random;
   if(training){goal=Infinity;shield=false;}               // the rooftop is placed by the last lesson
   tally={drops:0,dropped:0,coins:0,close:0,calls:0,smash:0};
-  goalsWas={};if(state!=='menu'){for(const q of save.missions) goalsWas[q.type]=q.have;for(const q of questList()) goalsWas['quest'+q.type]=q.have;}
+  runWins=[];cashAt=save.cash;eggsWas=save.eggs;eggWas=Math.min(100,save.eggM/eggNeed()*100);goalsWas={};if(state!=='menu'){for(const q of save.missions) goalsWas[q.type]=q.have;for(const q of questList()) goalsWas['quest'+q.type]=q.have;}
   spawn();
 }
 // Which district you are in. Levels: eight each. Infinite: a new one every 500 m.
@@ -1415,7 +1462,7 @@ function themeAt(x){
   if(level) return level>20?6:level>16?5:level>12?7:level>8?4:Math.floor((level-1)/2)%4;
   return TOUR[Math.floor(Math.max(0,(x-100)/10)/500)%8];
 }
-let goalsWas=null, tally, trafficRnd=Math.random, anchorRnd=Math.random, tugRnd=Math.random, glassAt=0;
+let goalsWas=null, eggWas=0, eggsWas=0, runWins=[], cashAt=0, tally, trafficRnd=Math.random, anchorRnd=Math.random, tugRnd=Math.random, glassAt=0;
 function spawn(){
   const hardAt=x=>level?(level<=8?level:level>16?5+(level-17)*.2:5+(level-9)*.25):Math.min(10,1+x/3000);
   while(nextGust<camX+W+500&&nextGust<goal-400){       // wind from level 6
@@ -1458,7 +1505,7 @@ function spawn(){
   anchors=anchors.filter(a=>a.x>camX-300); signs=signs.filter(s=>s.x>camX-300);
 }
 function start(l,isDaily=false,isTraining=false,isEvent=false){
-  opened=[];level=l;daily=isDaily;training=isTraining;event=isEvent?weekend():null;ghostRun=[];if(daily){runKey=dayKey();today(runKey);}if(event){runKey='event'+event.key;eventToday();}if(!l&&!isTraining) while(warm.length) THEMES[warm.shift()];            // Infinite passes through all of them
+  opened=[];backTo=null;if(!l) visit(isDaily||isEvent?'Daily run':'Infinite');level=l;daily=isDaily;training=isTraining;event=isEvent?weekend():null;ghostRun=[];if(daily){runKey=dayKey();today(runKey);}if(event){runKey='event'+event.key;eventToday();}if(!l&&!isTraining) while(warm.length) THEMES[warm.shift()];            // Infinite passes through all of them
   if(beats>600){if(misses>beats*.05&&!strained){strained=true;resize();}beats=misses=0;}
   state='play';reset();hide();ads.load();}
 const restart=()=>event?weekend().on?start(0,false,false,true):weekendRun():daily&&runKey!==dayKey()?dailyRun():start(level,daily,training);
@@ -1527,6 +1574,10 @@ function release(){
     }else hiss('highpass',3200,1400,.05,.05);
   }
   if(hook&&state==='play'){recoil={x:hook.a.x,y:hook.a.y,t:0};hook.a.tug=ticks;}
+  if(training&&state==='play'&&hook&&lesson<2){           // let go too early, or too late
+    if(++fumbles>=(lesson?4:6)) nextLesson();
+    else pops.push({x:drone.x,y:drone.y-50,t:.8,msg:lesson?'Wait for the arrow!':'Hold longer!'});
+  }
   holding=false;hook=null;
   return boosted;
 }
@@ -1536,7 +1587,7 @@ for(const pad of [cv,tapSwitch&&tapSwitch.parentNode]) if(pad) pad.addEventListe
 addEventListener('pointerup',lift); addEventListener('pointercancel',lift);
 addEventListener('contextmenu',e=>e.preventDefault());   // no long-press menu while holding
 addEventListener('keydown',e=>{
-  if(e.code==='Space'){e.preventDefault(); if(!e.repeat) press();}
+  if(e.code==='Space'){e.preventDefault(); if(!e.repeat){if(state==='over'&&shown==='results'&&$('ui').style.display!=='none'&&performance.now()>tapGuard) $('box').querySelector('.big').click(); else press();}}
   if(e.code==='Escape'){ if(state==='play') pauseMenu(); else if(state==='pause') resume(); }
 });
 addEventListener('keyup',e=>{if(e.code==='Space') release();});
@@ -1550,7 +1601,8 @@ function goBack(){                            // the phone's back button or gest
   else if($('ui').style.display==='none'||shown==='ad') return;   // crash or delivery scene, or an ad
   else if(shown==='revive') giveUp();
   else if(shown==='home') phone.App.minimizeApp();
-  else home();
+  else if(shown==='results') home();
+  else goUp();
 }
 if(phone&&phone.App) phone.App.addListener('backButton',goBack);
 
@@ -1587,7 +1639,7 @@ function step(){
   }
   const vx=drone.x-drone.px,vy=drone.y-drone.py,v=Math.hypot(vx,vy);
   if(training&&hook){
-    if(lesson===0&&hook.t>.5) nextLesson();
+    if(lesson===0&&hook.t>.45) nextLesson();
     if(lesson===1&&hook.t>.25&&vx>3&&vy<-1.5) slow=.1;    // slow motion at the right moment to let go
   }
   if(v>=13.5&&!fast){fast=true;progress('speed');}
@@ -1767,7 +1819,8 @@ function end(won){
   const fee=won&&!training?50*level+20*hearts:0, base=Math.floor(tips), withCargo=Math.floor(tips*cargoX()), withShift=Math.floor(tips*payout());
   const fly=base-fee-quick-tally.coins-tally.close-tally.smash-tally.drops, metres=Math.max(0,Math.floor((drone.x-100)/10));
   const earned=bank(), points=training?0:Math.round(metres/10)+(won?40:0);addPoints(points);
-  const run={won,fee,fly,metres,earned,cargo:withCargo-base,points,quick,hazard:withShift-withCargo,shift,boost:earned-withShift,hearts,tally:{...tally},best:level||training?0:bestAt};
+  const extra=Math.max(0,save.cash-cashAt-earned);
+  const run={extra,won,fee,fly,metres,earned,cargo:withCargo-base,points,quick,hazard:withShift-withCargo,shift,boost:earned-withShift,hearts,tally:{...tally},wins:runWins,eggWas,eggsWas,best:level||training?0:bestAt};
   $('pause').hidden=true;
   $('skip').hidden=true;
   if(won) handoff={t:0,x:pack.x,y:pack.y,caught:false,confetti:[],run};
@@ -1893,7 +1946,7 @@ const giveUp=()=>{hide();end(false);};
 function reviveScreen(){
   screen('revive',()=>`<h1>KEEP FLYING?</h1><p>${Math.max(0,Math.floor((drone.x-100)/10))} m · $${Math.floor(tips)}</p>`
     +(level?`<div class="track"><div style="width:${Math.min(100,(drone.x-100)/(goal-100)*100)}%"></div></div>`:'')
-    +(save.cash>=REVIVE?btn(`+1 LIFE ${ico('coin',3)} ${REVIVE}`,()=>{save.cash-=REVIVE;store();backInAir();},'big'):'')
+    +(save.cash>=REVIVE?btn(`+1 LIFE ${ico('coin',3)} ${REVIVE}`,()=>{save.cash-=REVIVE;cashAt-=REVIVE;store();backInAir();},'big'):'')
     +(ads.ready()?btn('WATCH AD: +1 LIFE',reviveAd,save.cash>=REVIVE?'':'big'):'')+btn('No thanks',giveUp,'alt')+`<p><small>You have $${money(save.cash)}</small></p>`);
 }
 async function reviveAd(){
@@ -1916,28 +1969,29 @@ async function doublePay(run){
   results(run);
 }
 function results(run){
-  lastRun=run;if(!run.won) opened=[];
+  lastRun=run;backTo=training?null:()=>results(run);
   const row=(a,b,c='gold')=>b?`<p><span>${a}</span><span class="${c}">${b<0?'-':''}$${money(Math.abs(b))}</span></p>`:'';
   const bar=q=>{const was=goalsWas?Math.min(q.have,goalsWas[(save.missions.includes(q)?'':'quest')+q.type]||0):q.have,pc=v=>Math.min(100,v/q.need*100);return `<div class="goal"><span>${goalText(q)}</span><span>${q.have>=q.need?ico('check',3):Math.floor(q.have)+'/'+q.need}</span><div class="meter"><div style="--was:${pc(was)}%;width:${pc(q.have)}%"></div></div></div>`;};
-  const news=opened;const next=run.won&&level<LEVELS, who=customer(), adPay=run.ad==='paid'?run.earned:0;
+  const next=run.won&&level<LEVELS, who=customer(), adPay=run.ad==='paid'?run.earned:0;
+  // three lines at most: what this run finished, whatever is closest to done, and the nearer of the next egg and the next boost
+  const wins=run.wins.length>2?[[run.wins.length+' goals finished',run.wins.reduce((n,w)=>n+w[1],0)]]:run.wins, types=new Set(), wish=isOpen('Workshop')&&Object.entries(UPGRADES).filter(([k,u])=>save.up[k]<u[2].length).map(([k,u])=>[u[2][save.up[k]],u[0]]).filter(([p])=>p>save.cash).sort((a,b)=>a[0]-b[0])[0];
+  const near=showGoals()?[...questList(),...save.missions].filter(q=>q.have<q.need).sort((a,b)=>b.have/b.need-a.have/a.need).filter(q=>!types.has(q.type)&&types.add(q.type)).slice(0,2-wins.length):[];
+  const eggPc=Math.min(100,save.eggM/eggNeed()*100), goals=wins.map(([t,pay])=>`<div class="goal won"><span>${ico('check',3)} ${t}</span><span class="green">+$${money(pay)}</span></div>`).join('')+near.map(bar).join('')
+    +(wish&&(save.eggs||save.cash/wish[0]*100>eggPc)?`<div class="goal"><span>Save up: ${wish[1]}</span><span>$${money(save.cash)}/${money(wish[0])}</span><div class="meter"><div style="--was:${Math.min(100,cashAt/wish[0]*100)}%;width:${save.cash/wish[0]*100}%"></div></div></div>`:save.eggs?'':`<div class="goal"><span>Next egg</span><span>${Math.floor(save.eggM)}/${eggNeed()} m</span><div class="meter"><div style="--was:${run.eggWas}%;width:${eggPc}%"></div></div></div>`);
   if(training) return screen('results',()=>`<h1 class="cheer">YOU'RE HIRED!</h1><div class="panel mid quote">${custPic('glad',84)}<span><b>${who[0]}</b>“${who[2]}”</span></div>`
     +'<p>Watch out: real streets have no safety net, and signs cost a heart.</p>'
-    +btn(ico('play',4)+'PLAY LEVEL '+save.unlocked,()=>start(save.unlocked),'big')+btn('Train again',train)+btn('Home',home));
+    +btn(ico('play',4)+'PLAY LEVEL '+save.unlocked,()=>start(save.unlocked),'big')+btn('Train again',train));
   screen('results',()=>`<h1 class="${run.won?'cheer':''}">${run.won?'DELIVERED!':level&&run.metres>(goal-100)/10*.6||run.best>=50&&run.metres>run.best*.7?'SO CLOSE!':'OOPS!'}</h1>`
-    +`<p>${runName()} · ${CARGO[kind].name}</p>`
-    +(level&&!run.won?`<div class="track"><div style="width:${Math.min(100,run.metres/(goal-100)*1000)}%"></div><span style="position:absolute;left:calc(${Math.min(100,run.metres/(goal-100)*1000)}% - 22px);top:-16px">${cargoPic(44)}</span></div><p>${run.metres} of ${Math.round((goal-100)/10)} m</p>`:`<div class="huge">${level?starRow(run.hearts,6):run.metres+' m'}</div>`)
+    +`<p>${runName()} · ${level&&run.won&&run.hearts<3?(3-run.hearts)+(run.hearts<2?' hearts':' heart')+' short of 3 stars':CARGO[kind].name}</p>`
+    +(level&&!run.won?`<div class="track"><div style="width:${Math.min(100,run.metres/(goal-100)*1000)}%"></div><span style="position:absolute;left:calc(${Math.min(100,run.metres/(goal-100)*1000)}% - 22px);top:-16px">${cargoPic(44)}</span></div><p class="gold">${Math.max(1,Math.ceil((goal-100)/10)-run.metres)} m to go!</p>`:`<div class="huge">${level?starRow(run.hearts,6):run.metres+' m'}</div>`)
     +(run.best>=50?run.metres>run.best?'<p class="gold">NEW BEST!</p>':run.metres>run.best*.7?`<p class="gold">Only ${run.best-run.metres+1} m short of your best!</p>`:'':'')
     +(who?`<div class="panel mid quote">${custPic(run.won?'glad':'sad',84)}<span><b>${who[0]}</b>${run.won?'“'+thanks()+'”':'is still waiting on the roof...'}</span></div>`:`<div class="panel mid quote">${facePic(PIP,run.metres>run.best?'glad':'idle',84)}<span><b>Pip</b>“${run.bounced?'Did you see that? Not a dent!':QUIPS[run.quip=run.quip??Math.floor(Math.random()*QUIPS.length)]}”</span></div>`)
-    +`<div class="panel"><p class="total"><span>TOTAL</span><span class="green">$${money(run.earned+adPay)}</span></p><details><summary>See where it came from</summary>`+row('Delivery pay',run.fee)+row('Express tip',run.quick)+row('Flying',run.fly)+row('Rooftop drops × '+run.tally.dropped,run.tally.drops)+row('Coins grabbed',run.tally.coins)
+    +`<div class="panel"><p class="total"><span>TOTAL</span><span class="green">+$${money(run.earned+adPay)}</span></p>${row('Goals and bonuses',run.extra,'green')}<p><span>Your cash</span><span>$${money(save.cash)}</span></p><details><summary>See where it came from</summary>`+row('Delivery pay',run.fee)+row('Express tip',run.quick)+row('Flying',run.fly)+row('Rooftop drops × '+run.tally.dropped,run.tally.drops)+row('Coins grabbed',run.tally.coins)
     +row('Close calls × '+run.tally.calls,run.tally.close)+row('Signs smashed',run.tally.smash)+row('Cargo bonus',run.cargo,run.cargo<0?'red':'gold')
-    +row('Hazard pay, '+run.shift.name.toLowerCase(),run.hazard)+row('Rebirth bonus',run.boost)+row('Saved on the bounce',run.saved)+row('Ad reward',adPay)+`</details></div>`
-    +adButton(run)
-    +(news.length?`<div class="card today"><span>${ico('star',3)} New: ${news[0]} is open!</span></div>`:'')
-    +btn(ico('play',4)+(next?'NEXT LEVEL':'PLAY AGAIN'),next?()=>start(level+1):restart,'big stick')+eggCard('')
-    +(chestWaiting()?btn(`<span>Bonus chest ready!</span>${chestPic(32,0)}`,()=>missions('today'),'note'):'')+'<div class="panel goals">'+(questsDone()?save.missions:questList()).map(bar).join('')+'</div>'
-    +'<div class="grid">'+(next?btn('REPLAY',restart,'blue'):event?btn('WEEKEND',weekendRun,'blue'):daily?btn('DAILY',dailyRun,'blue'):!isOpen('Workshop')?btn('LEVELS',levels,'blue'):btn('WORKSHOP',()=>shop('upgrades'),'blue'))+btn('HOME',home,'alt')+'</div>'
-    +(run.won&&level===LEVELS?btn(ico('star')+'REBIRTH',rebirth):'')
-    +`<p><small>${run.points?'+'+run.points+' season points. ':''}${isOpen('Workshop')?nextUnlock():''}</small></p>`);
+    +row('Hazard pay, '+run.shift.name.toLowerCase(),run.hazard)+row('Rebirth bonus',run.boost)+row('Saved on the bounce',run.saved)+row('Ad reward',adPay)+(run.points&&isOpen('Rewards')?`<p><span>Season points</span><span>+${run.points}</span></p>`:'')+`</details></div>`
+    +adButton(run)+btn(...playNext(),'big stick')+nudge(run)+(goals?`<div class="panel goals">${goals}</div>`:'')
+    +'<div class="grid">'+(next&&run.hearts<3?btn('REPLAY',restart,'blue'):event?btn('WEEKEND',weekendRun,'blue'):daily?btn('DAILY',dailyRun,'blue'):!isOpen('Workshop')?btn('LEVELS',levels,'blue'):btn('WORKSHOP',()=>shop('upgrades'),'blue'))+btn('HOME',home,'alt')+'</div>'
+    +(run.won&&level===LEVELS?btn(ico('star')+'REBIRTH',rebirth):''));
 }
 function rebirth(){
   const n=save.rebirth+1;
@@ -1952,7 +2006,7 @@ function rebirth(){
     },'big',!canRebirth()));
 }
 function dailyRun(){
-  state='menu';event=null;
+  state='menu';event=backTo=null;visit('Daily run');
   const D=today(), key=D.date, date=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
   screen('daily',()=>header('DAILY RUN')+runTabs('day')
     +`<div class="panel mid">${date.toUpperCase()} · ${shiftFor(key).name.toUpperCase()}${shiftFor(key).pay?' +'+shiftFor(key).pay*100+'%':''}<div style="display:flex;align-items:center;justify-content:center;gap:16px">${cargoPic(96,dailyCargo(key))}<div class="huge">${CARGO[dailyCargo(key)].name}</div></div>${D.best?'Race the ghost of your best run':'Same city for everyone, new one tomorrow'}</div>`
@@ -1969,14 +2023,16 @@ function share(text){
 
 /* ---------- menus ---------- */
 let acts=[], shown='', tab='upgrades';
-function hide(){$('ui').style.display='none';$('pause').hidden=false;$('skip').hidden=!training;}
+function hide(){$('ui').style.display='none';$('pause').hidden=false;$('skip').hidden=!training||lesson>2;}
 function btn(html,fn,cls='',off=false){acts.push(fn);return `<button class="${cls}" data-i="${acts.length-1}" ${off?'disabled':''}>${html}</button>`;}
-// draw a screen; nav = which bottom tab to light up ('' hides the bar)
-function screen(id,build,nav=''){
+// draw a screen
+const WITH_PLAY=/^(pets|shop|gift|depot|season|today|missions|album|records)/;      // menus where one tap gets you flying
+function screen(id,build){
   const top=$('box').scrollTop;acts=[];if(id!=='home'&&id!=='Paused'&&id!=='revive') edgeColour('#2c2350');
   $('ui').style.display='flex';$('pause').hidden=$('skip').hidden=true;
   $('ui').className=id==='home'?'home':id==='Paused'||id==='revive'?'paused':'';
   $('box').innerHTML='<div class="wrap">'+build()+'</div>';
+  $('nav').hidden=!WITH_PLAY.test(id);$('nav').innerHTML=$('nav').hidden?'':btn(...playNext());
   $('box').scrollTop=id===shown?top:0;shown=id;
 }
 let tapGuard=0;                                // a tap meant for the scene can't press a button that just appeared
@@ -2011,21 +2067,26 @@ function ico(name,px=3,dim=false){
 const starRow=(n,px)=>'<span class="stars">'+[0,1,2].map(i=>ico('star',px,i>=n)).join('')+'</span>';
 const money=n=>String(n).replace(/\B(?=(\d{3})+$)/g,',');   // 12345 -> 12,345
 const wallet=(gear='')=>`<div class="bar"><span>${RANKS[rank()][0]}${save.rebirth?' · R'+save.rebirth:''}</span><span class="gold">${ico('coin')}${money(save.cash)}</span>${gear}</div>`;
-const header=(title,back=home)=>`<div class="head">${btn(ico('back',4),back,'back')}<h2>${title}</h2></div>`;
+const header=(title,back=goUp)=>`<div class="head">${btn(ico('back',4),back,'back')}<h2>${title}</h2></div>`;
 const toggle=(name,info,on,fn)=>btn(`<span>${name}<small>${info}</small></span><i class="${on?'yes':''}">${on?'ON':'OFF'}</i>`,fn,'row');
 // generic dialog for results, pause and confirmations
 function menu(title,items,note=''){
   screen(title,()=>`<h1>${title}</h1><p>${note}</p>`+items.map(([l,fn,alt,off])=>btn(l,fn,alt?'alt':'',off)).join(''));
 }
 function home(){
-  state='menu';level=0;daily=false;training=false;event=null;reset();theme=0;
-  const nav=(name,icon,go,extra='',cls='',under='')=>OPENS[name]&&!isOpen(name)?btn(ico('lock',3)+`<span>${name}<small>Reach level ${OPENS[name]}</small></span>`,()=>{},cls+' shutnav',true):btn(ico(icon,3)+`<span>${name}${under?`<small>${under}</small>`:''}</span>`+extra,go,cls);
+  state='menu';level=0;daily=false;training=false;event=backTo=null;opened=[];reset();theme=0;
+  // only what is open is shown, so the menu grows with the player
+  const tile=(name,icon,go,extra='',cls='',under='')=>!(name==='Levels'?save.top>1||save.veteran:name==='Rebirth'||isOpen(name))?null:
+    [cls,c=>btn(ico(icon,3)+`<span>${name}${under?`<small>${under}</small>`:''}</span>`+(name===fresh?'<span class="badge">!</span>':extra),go,c)];
+  const newest=Object.keys(OPENS).filter(isOpen).pop(), fresh=newest&&isFresh(newest)?newest:'', pay=shiftNow().pay, tiles=()=>{
+    const t=[canRebirth()?tile('Rebirth','star',rebirth,'','main','Start over, earn more'):tile('Infinite','loop',()=>start(0),'','main',pay?`+${pay*100}% pay`:''),
+      tile('Levels','map',levels),tile('Pets','paw',petsScreen,save.eggs?`<span class="badge">${save.eggs}</span>`:''),tile('Workshop','tool',()=>shop('upgrades')),
+      tile('Rewards','gift',()=>rewards(),rewardCount()?`<span class="badge">${rewardCount()}</span>`:''),tile('Daily run','day',weekend().on&&!eventToday().best?weekendRun:dailyRun,weekend().on?'<span class="badge">!</span>':'','main')].filter(Boolean);
+    return t.length?'<div class="grid nav6">'+t.map(([cls,make],i)=>make(cls+(i===t.length-1&&t.length%2?' wide':''))).join('')+'</div>':'';
+  };
   screen('home',()=>'<div class="logo">SLINGSHOT<span>COURIER</span></div><div class="low">'
-    +wallet(btn(ico('gear'),()=>settings(home)))
-    +(canRebirth()?btn(ico('star')+'REBIRTH',rebirth,'big'):needsTraining()?btn(ico('play',4)+'START TRAINING',train,'big'):btn(ico('play',4)+`PLAY LEVEL ${save.unlocked}`,()=>start(save.unlocked),'big'))
-    +'<div class="grid nav6">'+nav('Infinite','loop',()=>start(0),'','main',shiftNow().pay?`+${shiftNow().pay*100}% pay`:'')+nav('Daily run','day',weekend().on&&!eventToday().best?weekendRun:dailyRun,weekend().on?'<span class="badge">!</span>':'','main')+nav('Levels','map',levels)+nav('Workshop','tool',()=>shop('upgrades'))
-    +nav('Pets','paw',petsScreen,save.eggs?`<span class="badge">${save.eggs}</span>`:'')+nav('Rewards','gift',()=>rewards('streak'),rewardCount()?`<span class="badge">${rewardCount()}</span>`:'')+'</div>'
-    +(chestWaiting()?btn(`<span>Bonus chest ready!</span>${chestPic(32,0)}`,()=>missions('today'),'note'):btn(goalRow(upNext()),()=>missions('today'),'note'))+'</div>');
+    +wallet(btn(ico('gear'),()=>settings(home)))+btn(...playNext(),'big')+tiles()
+    +(nudge()||(showGoals()?btn(goalRow(upNext()),()=>missions('today'),'note'):''))+'</div>');
   ads.load();
 }
 let world=null;
@@ -2065,7 +2126,7 @@ function missions(to){
 let fresh='';
 const ding=()=>{[880,1175,1568].forEach((f,i)=>beep(f,.16,.06+i*.07));buzz(20);};
 function shop(to){
-  if(to) tab=to;
+  if(to) tab=to;visit('Workshop');
   screen('shop'+tab,()=>{
     let html=header('WORKSHOP')+wallet()+showcase()+'<div class="tabs">'+[['upgrades','Boosts'],['drone','Drone'],['pack','Box'],['rope','Rope'],['trail','Trail']]
       .map(([k,l])=>btn(l,()=>shop(k),k===tab?'on':'')).join('')+'</div>';
@@ -2147,19 +2208,13 @@ function orderCard(){
   if(html===cardShown) return;
   cardShown=html;$('order').innerHTML=html;$('order').hidden=!html;
 }
-function nextUnlock(){
-  const item=Object.values(SHOP).flat().filter(i=>!i[3]&&i[2]>0&&!save.owned.includes(i[0])).sort((a,b)=>a[2]-b[2])[0];
-  if(!item) return 'All shop items unlocked!';
-  return save.cash>=item[2]?`You can afford ${item[0]} in the Workshop!`:`$${money(item[2]-save.cash)} more to unlock ${item[0]}.`;
-}
-
 /* ---------- drawing ---------- */
 function titleScene(){
   const th=THEMES[0], cx=snap(W/2), t=performance.now()/1000;
   g.drawImage(th.sky,0,0,snap(W)+U,H);dot(cx,240,70,'#fff0b8');
   for(let x=0;x<W;x+=th.far.width*U) g.drawImage(th.far,x,-60,th.far.width*U,th.far.height*U);
   const low=document.querySelector('.low');              // keep the rooftop just above the buttons
-  g.save();if(low) g.translate(0,snap(Math.min(0,low.offsetTop*H/innerHeight-392)));
+  g.save();if(low) g.translate(0,snap(Math.min(130,low.offsetTop*H/innerHeight-392)));
   line(W-34,370,W-34,190,'#5a3b28',8);line(W-34,190,W-100,190,'#f2a91f',7);line(W-96,190,W-96,232,'#3a3440',2);ring(W-96,240,7,'#3a3440');
   box(16,260,6,110,'#4a3a3a');box(56,260,6,110,'#4a3a3a');pill(6,198,66,70,6,INK);pill(16,186,46,20,8,INK);pill(8,200,62,66,6,'#8a5a3c');box(10,204,8,58,'#694152');box(60,204,6,58,'#b07a4c');for(const k of [28,44]) box(k,202,2,62,'#6f4634');box(8,218,62,4,'#3f2c26');box(8,244,62,4,'#3f2c26');pill(18,188,42,18,8,'#5a4648');
   box(0,370,W,H-370,'#9a4f3f');box(0,370,W,12,'#c9a585');
@@ -2808,7 +2863,7 @@ function draw(a){
     const name=CUSTOMERS[ahead.who][0], t=(name.length>10?name.split(' ').pop():name)+' '+Math.ceil((ahead.x-drone.x)/10)+' m', tx=bx+bw2/2;
     text(t,tx-6,40,15,'#fff6e3');const tw=g.measureText(t).width/2;sprite('play',tx+tw,28,2,'#ffd23f');
   }
-  if(level) text('LEVEL '+level,bx+bw2/2,52,16,'#d8d0f4');
+  if(level) text(training?'TRAINING':'LEVEL '+level,bx+bw2/2,52,16,'#d8d0f4');
   if(third) text(CARGO[kind].name+(kind==='fragile'?' '+Math.round(cond)+'%':''),bx+bw2/2,(who2?92:70)-up*2,15,'#ffd23f');
   rim=false;
   }
