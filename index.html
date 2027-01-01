@@ -616,7 +616,7 @@ function addRush(n){
   if(ride){rushMeter=Math.min(100,rushMeter+n);return;}      // saved up until you are swinging again
   rushMeter+=n*(1+perk('rush'))*(event&&event.id==='rush'?3:1);
   if(rushMeter<100) return;
-  rushMeter=0;rush=RUSH_TIME;rushBeat=0;hopAt=performance.now();flash=.5;rushShow=.9;buzz(40);for(let i=0;i<22;i++) coins.push({x:drone.x+320+i*44,y:250+Math.sin(i*.55)*60});progress('rush');
+  rushMeter=0;rush=RUSH_TIME;rushBeat=0;hopAt=performance.now();flash=.5;rushShow=.9;buzz(40);for(let i=0;i<22;i++) for(const k of [0,1]) coins.push({x:drone.x+320+i*44,y:240+k*30+Math.sin(i*.55)*60,v:1});progress('rush');
   [660,880,1175].forEach((f,i)=>setTimeout(()=>beep(f,.2),i*90));
 }
 function stepPowers(dt){
@@ -642,8 +642,8 @@ function flyRocket(){                          // hands-free: straight ahead at 
   pack.x=pack.ox+15+(drone.x-30-pack.ox-15)*.12;pack.y=pack.oy+(drone.y+38-pack.oy)*.12;pack.px=pack.x-13;pack.py=pack.y+4;
 }
 /* ---------- rides: a few seconds of a different game, and one free hit ---------- */
-const RIDES={duck:{name:'Duck Blimp!',tip:'Hold to float up',time:6,vx:7.5,low:82},cart:{name:'Hot Dog Express!',tip:'Tap to jump, hold to go higher',time:6,vx:7.5,low:45},gecko:{name:'Gecko Express!',tip:'Tap to switch wires',time:5.5,vx:8,low:35}};
-const WIRES=[150,470], CART_Y=590;
+const RIDES={duck:{name:'Duck Blimp!',tip:'Hold to float up',time:6,vx:7.5,low:106,back:0},cart:{name:'Hot Dog Express!',tip:'Tap to jump, hold to go higher',time:6,vx:7.5,low:-18,back:-76},gecko:{name:'Gecko Express!',tip:'Tap to switch wires',time:5.5,vx:8,low:35,back:0}};
+const WIRES=[150,470], CART_Y=566;
 let ride=null, nextRide=3600, tokens=[], rideEnd=0, lastRide='';
 const canRide=()=>!daily&&!event&&!training&&(!level||level>=6);
 function addToken(x){
@@ -659,7 +659,7 @@ function startRide(type){
   const gap={duck:560,cart:600,gecko:440}[type], line=[[drone.x+300,type==='duck'?300:type==='cart'?CART_Y:WIRES[0]]];let was=-1;
   for(let x=from;x<to;x+=gap){
     let k=Math.floor(Math.random()*(type==='duck'?3:2));if(k===was) k=(k+1)%(type==='duck'?3:2);was=k;
-    const y=type==='duck'?[130,290,430][k]:type==='cart'?580:[105,430][k];
+    const y=type==='duck'?[130,290,430][k]:type==='cart'?556:[105,430][k];
     signs.push({x:x-18,y,base:y,w:36,h:90,baseX:x-18,near:true,hit:false,zap:type!=='cart',course:true});
     line.push([x+10,type==='duck'?[330,line[line.length-1][1]<280?165:455,290][k]:type==='cart'?CART_Y:WIRES[1-k]]);
   }
@@ -684,7 +684,7 @@ function flyRide(){
     if(ride.air){ride.vy+=up&&ride.vy<0&&ride.hold++<24?.35:.7;y+=ride.vy;if(y>=CART_Y){y=CART_Y;ride.air=0;ride.vy=0;shake=Math.max(shake,3);hiss('lowpass',900,200,.08,.12);}}else y+=(CART_Y-y)*.3;
   }else y+=(WIRES[ride.wire]-y)*.26;
   drone.x=drone.ox+R.vx;drone.y=y;drone.px=drone.x-R.vx;drone.py=drone.y;
-  const low=ride.out?50:R.low;pack.x=pack.ox+R.vx+(drone.x-pack.ox-R.vx)*.25;pack.y=pack.oy+(drone.y+low-pack.oy)*.5;pack.px=pack.x-R.vx;pack.py=pack.y;
+  const low=ride.out?50:R.low;pack.x=pack.ox+R.vx+(drone.x+(ride.out?0:R.back)-pack.ox-R.vx)*.25;pack.y=pack.oy+(drone.y+low-pack.oy)*.5;pack.px=pack.x-R.vx;pack.py=pack.y;
   if(!ride.out&&--ride.left<=0) endRide();
 }
 function endRide(){
@@ -709,42 +709,50 @@ function drawToken(o){
   bold2('RIDE!',o.x,y+50);
 }
 const bold2=(t,x,y)=>text(t,x,y,17,'#ffe14d');
-function drawRide(d){                                      // behind and around the drone
+// the rides are painted 1.4 times larger, still on whole pixels
+const RK=1.4, rk=v=>snap(v*RK), pillR=(x,y,w,h,q,c)=>pill(rk(x),rk(y),rk(x+w)-rk(x),rk(y+h)-rk(y),q*RK,c), dotR=(x,y,q,c)=>pillR(x-q,y-q,q*2,q*2,q,c), boxR=(x,y,w,h,c)=>box(rk(x),rk(y),Math.max(U,rk(x+w)-rk(x)),Math.max(U,rk(y+h)-rk(y)),c);
+function drawRide(d,front){                                // the drone sits down into the duck and the bun, and hangs under the gecko
   if(!ride||ride.out) return;
-  const c={duck:'#ffe14d',cart:'#ff8a5a',gecko:'#8ff0a0'}[ride.type], by=ride.type==='duck'?d.y+34:ride.type==='cart'?d.y+50:d.y-34;
-  for(let i=0;i<3;i++) for(let j=0;j<8;j++){g.globalAlpha=.55*(1-j/8);box(snap(d.x-96-j*16),snap(by-22+i*20+Math.sin(performance.now()/70+j*.8+i)*3),16,[10,6,4][i]-(j>4?2:0),c);}
-  for(let i=0;i<4;i++){const k=(performance.now()/420+i/4)%1;g.globalAlpha=.5*(1-k);dot(snap(d.x-84-k*90),snap(by+(ride.type==='cart'?28:16)-k*14),4+k*7,'#fff6e3');}
+  if(!front) rideWind(d);
+  if(front===(ride.type==='gecko')) return;
+  paintRide(d);
+}
+function rideWind(d){
+  const c={duck:'#ffe14d',cart:'#ff8a5a',gecko:'#8ff0a0'}[ride.type], by=ride.type==='duck'?d.y+48:ride.type==='cart'?d.y+70:d.y-34;
+  for(let i=0;i<3;i++) for(let j=0;j<8;j++){g.globalAlpha=.55*(1-j/8);box(snap(d.x-118-j*16),snap(by-22+i*20+Math.sin(performance.now()/70+j*.8+i)*3),16,[10,6,4][i]-(j>4?2:0),c);}
+  for(let i=0;i<4;i++){const k=(performance.now()/420+i/4)%1;g.globalAlpha=.5*(1-k);dot(snap(d.x-112-k*90),snap(by+(ride.type==='cart'?28:16)-k*14),4+k*7,'#fff6e3');}
   g.globalAlpha=1;
+}
+function paintRide(d){
   const t=performance.now(), f=Math.floor(t/110)%2, press=holding&&ride.fresh;
   if(ride.type==='duck'){
     const tilt=ride.vy<-1?-4:ride.vy>1?4:0;
-    stamp('duck'+f+tilt+press,d.x-4,d.y+34,92,76,()=>{
-      pill(-84,-22+tilt,30,26,8,INK);pill(-82,-20+tilt,26,22,7,'#e0a82a');                                 // tail
-      pill(-74,-28,118,62,30,INK);pill(-72,-26,114,58,28,'#e0a82a');pill(-72,-26,114,46,24,'#ffd23f');pill(-54,-22,70,8,4,'#fff0a8');
-      pill(-52,f?-10:-4,52,26,12,'#c98f1e');pill(-50,f?-12:-6,48,22,10,'#ffe14d');                         // wing
-      dot(44,-36+tilt,28,INK);dot(44,-36+tilt,26,'#ffd23f');pill(30,-58+tilt,24,6,3,'#fff0a8');
-      pill(62,-38+tilt,28,press?18:14,6,INK);pill(62,-36+tilt,26,6,3,'#ffa62e');if(press) pill(62,-28+tilt,22,6,3,'#e0533f'); else pill(62,-30+tilt,24,4,2,'#d9701f');
-      dot(50,-44+tilt,8,'#fff');box(50,-48+tilt,6,8,INK);box(52,-48+tilt,2,2,'#fff');pill(34,-32+tilt,10,6,3,'#ff9a5a');
-      box(-10,34,20,4,INK);box(-6,36,12,8,'#5a4a96');
+    stamp('duck'+f+tilt+press,d.x-4,d.y+48,132,106,()=>{
+      pillR(-84,-22+tilt,30,26,8,INK);pillR(-82,-20+tilt,26,22,7,'#e0a82a');                                 // tail
+      pillR(-74,-28,118,62,30,INK);pillR(-72,-26,114,58,28,'#e0a82a');pillR(-72,-26,114,46,24,'#ffd23f');pillR(-54,-22,70,8,4,'#fff0a8');
+      pillR(-52,f?-10:-4,52,26,12,'#c98f1e');pillR(-50,f?-12:-6,48,22,10,'#ffe14d');                         // wing
+      dotR(44,-36+tilt,28,INK);dotR(44,-36+tilt,26,'#ffd23f');pillR(30,-58+tilt,24,6,3,'#fff0a8');
+      pillR(62,-38+tilt,28,press?18:14,6,INK);pillR(62,-36+tilt,26,6,3,'#ffa62e');if(press) pillR(62,-28+tilt,22,6,3,'#e0533f'); else pillR(62,-30+tilt,24,4,2,'#d9701f');
+      dotR(50,-44+tilt,8,'#fff');boxR(50,-48+tilt,6,8,INK);boxR(52,-48+tilt,2,2,'#fff');pillR(34,-32+tilt,10,6,3,'#ff9a5a');
+      boxR(-10,34,20,4,INK);boxR(-6,36,12,8,'#5a4a96');
     });
-    pill(snap(d.x)-24,snap(d.y)+8,48,12,5,INK);pill(snap(d.x)-22,snap(d.y)+10,44,8,4,'#5a4a96');
   }else if(ride.type==='cart'){
-    const y=Math.min(H-30,d.y+80), spin=Math.floor(t/60)%2, hop=ride.air;
-    stamp('cart'+spin+hop+f,d.x-4,y-34,100,52,()=>{
-      pill(-90,-16,166,44,18,INK);pill(-88,-14,162,40,17,'#c9853e');pill(-88,-14,162,28,14,'#e8b06a');pill(-70,-10,96,6,3,'#ffd9a0');   // bun
-      pill(-98,-30,176,24,12,INK);pill(-96,-28,172,20,10,'#b5392c');pill(-96,-28,172,12,6,'#e0533f');                                    // sausage
-      for(let i=0;i<10;i++) box(-80+i*14,-26+(i%2)*6,10,4,'#ffe14d');
-      pill(48,-50,44,36,14,INK);pill(50,-48,40,32,13,'#a8653a');pill(76,-36,22,14,6,INK);pill(76,-34,20,10,5,'#c27a45');box(92,-36,6,6,INK);     // dog driver
-      pill(f||hop?36:46,hop?-62:-46,16,30,7,INK);pill(f||hop?38:48,hop?-60:-44,12,26,6,'#7c4430');dot(72,-40,5,'#fff');box(72,-43,4,6,INK);pill(50,-56,34,8,3,'#3f8fb0');
-      for(const a of [-56,44]){dot(a,30,16,INK);dot(a,30,12,'#8d8aa6');dot(a,30,5,INK);for(const [b,c] of spin?[[0,9],[0,-9],[9,0],[-9,0]]:[[6,6],[-6,6],[6,-6],[-6,-6]]) box(a+b-2,28+c,4,4,'#e8e4f4');}
+    const y=Math.min(H-30,d.y+104), spin=Math.floor(t/60)%2, hop=ride.air;
+    stamp('cart'+spin+hop+f,d.x-4,y-62,140,94,()=>{
+      pillR(-90,-16,166,44,18,INK);pillR(-88,-14,162,40,17,'#c9853e');pillR(-88,-14,162,28,14,'#e8b06a');pillR(-70,-10,96,6,3,'#ffd9a0');   // bun
+      pillR(-98,-30,176,24,12,INK);pillR(-96,-28,172,20,10,'#b5392c');pillR(-96,-28,172,12,6,'#e0533f');                                    // sausage
+      for(let i=0;i<10;i++) boxR(-80+i*14,-26+(i%2)*6,10,4,'#ffe14d');
+      pillR(48,-50,44,36,14,INK);pillR(50,-48,40,32,13,'#a8653a');pillR(76,-36,22,14,6,INK);pillR(76,-34,20,10,5,'#c27a45');boxR(92,-36,6,6,INK);     // dog driver
+      pillR(f||hop?36:46,hop?-62:-46,16,30,7,INK);pillR(f||hop?38:48,hop?-60:-44,12,26,6,'#7c4430');dotR(72,-40,5,'#fff');boxR(72,-43,4,6,INK);pillR(50,-56,34,8,3,'#3f8fb0');
+      for(const a of [-56,44]){dotR(a,30,16,INK);dotR(a,30,12,'#8d8aa6');dotR(a,30,5,INK);for(const [b,c] of spin?[[0,9],[0,-9],[9,0],[-9,0]]:[[6,6],[-6,6],[6,-6],[-6,-6]]) boxR(a+b-2,28+c,4,4,'#e8e4f4');}
     });
   }else{
-    for(const y of WIRES){box(camX-20,y-60,W+60,4,INK);box(camX-20,y-60,W+60,2,'#8d8aa6');}
-    stamp('gecko'+f+Math.abs(d.y-WIRES[ride.wire]>20),d.x-2,d.y-36,80,44,()=>{
-      pill(-76,-6,40,12,5,INK);pill(-74,-4,38,8,4,'#4fae5a');pill(-78,f?-12:0,14,10,4,INK);pill(-76,f?-10:2,10,6,3,'#6fdc7a');     // tail
-      pill(-44,-18,92,32,14,INK);pill(-42,-16,88,28,13,'#4fae5a');pill(-42,-16,88,18,9,'#6fdc7a');for(const a of [-30,-10,10]) dot(a,-10,4,'#c8ff9a');
-      for(const [a,k] of [[-32,f],[-8,!f],[20,f]]){box(a,-26-(k?2:0),8,14,INK);box(a+2,-26-(k?2:0),4,12,'#6fdc7a');pill(a-3,-32,14,8,3,'#e0533f');}   // boots on the wire
-      pill(34,-26,40,40,14,INK);pill(36,-24,36,36,13,'#6fdc7a');pill(44,4,28,4,2,'#2f6a35');for(const a of [46,64]){dot(a,-22,11,INK);dot(a,-22,9,'#fff6e3');box(a,-25,4,8,INK);}
+    for(const y of WIRES){box(camX-20,y-78,W+60,4,INK);box(camX-20,y-78,W+60,2,'#8d8aa6');}
+    stamp('gecko'+f+Math.abs(d.y-WIRES[ride.wire]>20),d.x-2,d.y-34,114,62,()=>{
+      pillR(-76,-6,40,12,5,INK);pillR(-74,-4,38,8,4,'#4fae5a');pillR(-78,f?-12:0,14,10,4,INK);pillR(-76,f?-10:2,10,6,3,'#6fdc7a');     // tail
+      pillR(-44,-18,92,32,14,INK);pillR(-42,-16,88,28,13,'#4fae5a');pillR(-42,-16,88,18,9,'#6fdc7a');for(const a of [-30,-10,10]) dotR(a,-10,4,'#c8ff9a');
+      for(const [a,k] of [[-32,f],[-8,!f],[20,f]]){boxR(a,-26-(k?2:0),8,14,INK);boxR(a+2,-26-(k?2:0),4,12,'#6fdc7a');pillR(a-3,-32,14,8,3,'#e0533f');}   // boots on the wire
+      pillR(34,-26,40,40,14,INK);pillR(36,-24,36,36,13,'#6fdc7a');pillR(44,4,28,4,2,'#2f6a35');for(const a of [46,64]){dotR(a,-22,11,INK);dotR(a,-22,9,'#fff6e3');boxR(a,-25,4,8,INK);}
     });
   }
 }
@@ -816,7 +824,7 @@ let pulse=null, hopAt=-9;                                  // when the pets last
 let taps=0;
 function movePet(){
   save.team.forEach((_,i)=>{
-    const p=flock[i], tx=Math.max(camX+18,drone.x+FLOCK[i][0]), ty=Math.max(hudLow+24,drone.y+FLOCK[i][1]*(drone.y<290?-1:1)+Math.sin(performance.now()/300+i*1.7)*5);
+    const riding=ride&&!ride.out, p=flock[i], tx=Math.max(camX+18,drone.x+(riding?-20+i*36:FLOCK[i][0])), ty=riding?drone.y+(ride.type==='gecko'?78:-72):Math.max(hudLow+24,drone.y+FLOCK[i][1]*(drone.y<290?-1:1)+Math.sin(performance.now()/300+i*1.7)*5);
     p.ox=p.x;p.oy=p.y;
     if(Math.abs(p.x-drone.x)>400){p.x=p.ox=tx;p.y=p.oy=ty;}
     p.x+=(tx-p.x)*(.24-i*.02);p.y+=(ty-p.y)*(.16-i*.012);
@@ -2554,8 +2562,9 @@ function draw(a){
     const mx=(d.x+p.x)/2,my=(d.y+p.y)/2+4;
     if(!handoff&&(!ride||ride.out||ride.type==='duck')){line(d.x,d.y,mx,my,'#fff',3);line(mx,my,p.x,p.y,'#fff',3);}
   }
-  drawTrail(d);drawRide(d);
+  drawTrail(d);drawRide(d,false);
   droneArt({x:d.x,y:d.y,main:true,pale:hurtT>0&&!wrecked&&state==='play'&&!waiting&&!ride&&Math.floor(hurtT*12)%2>0});   // flashes white while it can't be hurt
+  drawRide(d,true);
   if(on.bubble) ring(d.x,d.y+14,56,'#bff2ff');
   if(shield) ring(d.x,d.y,37,'#8ff');
   if(heal){
@@ -2645,7 +2654,7 @@ function draw(a){
   if(level===1&&!training&&!waiting&&state==='play')     // teach by doing
     tip=drone.x<600?(hook?'Now let go to fly':'Hold to grab a hook'):drone.x<1100?'Stay off the striped street':'';
   if(tip&&!training&&state==='play') bold(tip,W/2,H*.56,24,'#fff');
-  if(rushShow>0){const k=Math.min(1,(.9-rushShow)/.15);bold('RUSH HOUR!',W/2,H*.56,(1.6-.6*k)*30,'#ffe14d',30);}
+  if(rushShow>0){const k=Math.min(1,(.9-rushShow)/.15);bold('RUSH HOUR!',W/2,H*.56,(1.6-.6*k)*38,'#ffe14d',38);}
   if(hop) drawHopTip();
   if(banners.length&&banners[0].full){                     // big news: one line at a time, on its own label
     const {msg,t,full=t}=banners[0], k=Math.min(1,(full-t)*8), rushing=msg==='RUSH HOUR!', y=H-notch-80+(1-k)*30;
