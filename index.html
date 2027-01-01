@@ -1694,7 +1694,7 @@ function home(){
   screen('home',()=>'<div class="logo">SLINGSHOT<span>COURIER</span></div><div class="low">'
     +wallet(btn(ico('gear'),()=>settings(home)))
     +(canRebirth()?btn(ico('star')+'REBIRTH',rebirth,'big'):needsTraining()?btn(ico('play',4)+'START TRAINING',train,'big'):btn(ico('play',4)+`PLAY LEVEL ${save.unlocked}`,()=>start(save.unlocked),'big'))
-    +'<div class="grid nav6">'+nav('Infinite','loop',()=>start(0),'','main',shiftNow().pay?`+${shiftNow().pay*100}% pay now`:'')+nav('Daily run','day',weekend().on&&!eventToday().best?weekendRun:dailyRun,weekend().on?'<span class="badge">!</span>':'','main')+nav('Levels','map',levels)+nav('Workshop','tool',()=>shop('upgrades'))
+    +'<div class="grid nav6">'+nav('Infinite','loop',()=>start(0),'','main',shiftNow().pay?`+${shiftNow().pay*100}% pay`:'')+nav('Daily run','day',weekend().on&&!eventToday().best?weekendRun:dailyRun,weekend().on?'<span class="badge">!</span>':'','main')+nav('Levels','map',levels)+nav('Workshop','tool',()=>shop('upgrades'))
     +nav('Pets','paw',petsScreen,save.eggs?`<span class="badge">${save.eggs}</span>`:'')+nav('Rewards','gift',()=>rewards('streak'),rewardCount()?`<span class="badge">${rewardCount()}</span>`:'')+'</div>'
     +(chestWaiting()?btn(`<span>Bonus chest ready!</span>${chestPic(32,0)}`,()=>missions('today'),'note'):btn(goalRow(upNext()),()=>missions('today'),'note'))+'</div>');
   ads.load();
