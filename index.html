@@ -643,7 +643,7 @@ let joltX=0, joltY=0, shakeX=0, shakeY=0;        // the camera is knocked in the
 let blaze=0;                                     // a short burst of light behind a Rush Hour smash
 let booms=[];                                    // where something was struck: a white flash, then a ring
 const boom=(x,y,size,c)=>{booms.push({x,y,size,c,t:0});if(booms.length>4) booms.shift();};
-function shards(x,y,n,vx,colours){for(let i=0;i<n;i++) bits.push({x,y:y-20+Math.random()*40,vx:vx*(.3+Math.random()*.9),vy:-2-Math.random()*6,r:5+i%3*2,c:colours[i%colours.length],left:24+i%3*5,plate:true});}
+function shards(x,y,n,vx,colours){for(let i=0;i<n;i++) bits.push({x,y:y-20+Math.random()*40,vx:vx*(.75+Math.random()*.5),vy:-2-Math.random()*6,r:5+i%3*2,c:colours[i%colours.length],left:24+i%3*5,plate:true});}
 let wreck=null, recoil=null;                     // the drone tumbling after a crash; the rope snapping back after you let go
 const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches?.3:1;
 function knock(x,y,n){joltX+=x*calm;joltY+=y*calm;shake=Math.max(shake,n*calm);}
@@ -1862,7 +1862,7 @@ function step(){
       }
       if(!s.hit&&hurtT<=0){
         s.hit=true;s.jolt=ticks;slow=0;knock(-8,-2,4);recoilX=-16;leanV-=.13;hearts--;freeze=.05;tint=.12;heartPop=1;
-        {const near=gapTo(drone,DRONE,s)<=gapTo(pack,CARGO[kind].shape,s)?drone:pack, cx=Math.max(s.x,Math.min(s.x+s.w,near.x)), cy=Math.max(s.y,Math.min(s.y+s.h,near.y));boom(cx,cy,22,'#ff8a1f');shards(cx,cy,3,-5,['#ff4257','#fff6e3','#ffc928']);}
+        {const near=gapTo(drone,DRONE,s)<=gapTo(pack,CARGO[kind].shape,s)?drone:pack, cx=Math.max(s.x,Math.min(s.x+s.w,near.x)), cy=Math.max(s.y,Math.min(s.y+s.h,near.y));boom(cx,cy,22,'#ff8a1f');shards(cx+12,cy,3,10,['#ff4257','#d92c48','#ffc928']);}
         drone.px=drone.x-(drone.x-drone.px)*(.75+.1*save.up.bumper);drone.py+=3;              // knocked back and up, so it is felt but never fatal by itself
         hiss('lowpass',2600,500,.16,.28);zap('sine',180,48,.24,.34);zap('triangle',400,170,.16,.12);burst(drone.x+14,drone.y+8,12,['#fff6e3','#ffc928','#ff8a1f'],6);if(kind==='fragile') cond=Math.max(0,cond-25+6*save.up.bumper);hurtT=1;combo=0;style=0;buzz([45,35,35]);
         if(hearts<=0) return end(false);
@@ -2841,7 +2841,8 @@ function line(x,y,a,b,c,w){                                // neighbouring squar
   put();
 }
 // ropes turn all the time, so they are drawn as one clean line instead of a staircase that keeps changing
-function cord(pts,c,w){g.strokeStyle=c;g.lineWidth=w;g.lineJoin=g.lineCap='round';g.beginPath();for(const [x,y] of pts) g.lineTo(x,y);g.stroke();}
+function cord(pts,c,w){g.strokeStyle=c;g.lineWidth=w;g.lineJoin=g.lineCap='round';g.beginPath();for(const [x,y] of pts) g.lineTo(x,y);g.stroke();
+  if(c!==INK&&c!=='#fff'){g.strokeStyle=lite(lite(c));g.lineWidth=1.5;g.lineCap='butt';g.setLineDash([6,6]);g.stroke();g.setLineDash([]);}}      // braided, like the rest of the pixel art
 function plate(x,y,w,h,c,alpha=1){                         // notched panel for the sharp top layer, drawn in one go
   const n=5;g.globalAlpha*=alpha;g.fillStyle=c;g.beginPath();
   for(const [a,b] of [[n,0],[w-n,0],[w-n,n],[w,n],[w,h-n],[w-n,h-n],[w-n,h],[n,h],[n,h-n],[0,h-n],[0,n],[n,n]]) g.lineTo(x+a,y+b);
@@ -3152,7 +3153,7 @@ function loop(now){
   const real=Math.min(.1,(now-last)/1000);last=now;
   if(state==='play'&&!waiting&&real>0){                   // compared with this screen's own rhythm, so Low Power Mode doesn't count
     usual+=(real-usual)*(real<usual?.2:.1);beats++;if(real>usual*1.7) misses++;
-    if(beats>=180){if(misses>beats*.07||usual>.0205&&usual<.031){if(detail>1) detail--; else strained=true;}beats=misses=0;}
+    if(beats>=120){if(misses>beats*.07||usual>.0205&&usual<.031){if(detail>1) detail--; else strained=true;}beats=misses=0;}
   }
   // screens tick evenly but report it unevenly, which would make everything tremble: use the true beat when it is close
   let beat=real;for(const b of [1/60,1/120,1/30]) if(Math.abs(real-b)<b*.2) beat=b;
